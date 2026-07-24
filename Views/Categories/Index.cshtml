@@ -1,0 +1,435 @@
+﻿@model LibraryManager.ViewModels.CategoryManagementViewModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery 
+@{
+    ViewData["Title"] = "Quản lý Danh mục";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm admin-table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Danh sách Mục Lớn</h5>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#categoryModal" data-action="create">
+                    <i class="bi bi-plus-circle"></i> Thêm mới
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0 category-management-table">
+                    <tbody>
+                        @foreach (var item in Model.AllCategories)
+                        {
+                            <tr class="@(Model.ActiveCategoryId == item.Id ? "row-active" : "")">
+                                <td>
+                                    <a asp-action="Index" asp-route-id="@item.Id" class="category-parent-link">
+                                        <i class="bi bi-bookmark-star-fill me-2"></i>
+                                        <strong>@item.Name</strong>
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary rounded-pill">@item.CategorySmalls.Count() mục con</span>
+                                </td>
+                                <td class="actions">
+                                    <button class="btn btn-sm btn-action btn-edit-category" 
+                                            data-bs-toggle="modal" data-bs-target="#categoryModal" 
+                                            data-action="edit" data-id="@item.Id" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-action btn-delete btn-delete-category" 
+                                            data-id="@item.Id" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm admin-table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">
+                    @if(Model.ActiveCategoryName != null)
+                    {
+                        <span>Mục con của: @Model.ActiveCategoryName</span>
+                    }
+                    else
+                    {
+                        <span>Danh sách Mục Nhỏ</span>
+                    }
+                </h5>
+                @if (Model.ActiveCategoryId != null)
+                {
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#categorySmallModal" 
+                            data-action="create" data-category-id="@Model.ActiveCategoryId">
+                        <i class="bi bi-plus-circle"></i> Thêm mục con
+                    </button>
+                }
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0 category-management-table">
+                    <tbody>
+                        @if (Model.ChildCategories.Any())
+                        {
+                            @foreach (var item in Model.ChildCategories)
+                            {
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-bookmark-fill me-2"></i>
+                                        @item.Name
+                                    </td>
+                                    <td class="actions">
+                                        <button class="btn btn-sm btn-action btn-edit-category-small" 
+                                                data-bs-toggle="modal" data-bs-target="#categorySmallModal"
+                                                data-action="edit" data-id="@item.Id" title="Sửa">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-action btn-delete btn-delete-category-small" 
+                                                data-id="@item.Id" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else if (Model.ActiveCategoryId != null)
+                        {
+                            <tr><td colspan="2" class="text-muted text-center p-4">Mục lớn này chưa có mục con nào.</td></tr>
+                        }
+                        else
+                        {
+                            <tr><td colspan="2" class="text-muted text-center p-4">Vui lòng chọn một Mục Lớn ở bên trái để xem.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="categoryModalLabel">Tạo/Sửa Mục Lớn</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="categoryForm">
+                    <input type="hidden" id="categoryId" value="0" />
+                    <div class="mb-3">
+                        <label for="categoryName" class="form-label">Tên Mục Lớn</label>
+                        <input type="text" class="form-control" id="categoryName" required>
+                        <div class="invalid-feedback">Vui lòng nhập tên.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="categoryCancel">Hủy</button>
+                <button type="button" class="btn btn-primary" id="categorySave">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="categorySmallModal" tabindex="-1" aria-labelledby="categorySmallModalLabel" aria-hidden="true">
+     <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="categorySmallModalLabel">Tạo/Sửa Mục Nhỏ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="categorySmallForm">
+                    <input type="hidden" id="categorySmallId" value="0" />
+                    <input type="hidden" id="parentCategoryId" value="0" />
+                    <div class="mb-3">
+                        <label for="categorySmallName" class="form-label">Tên Mục Nhỏ</label>
+                        <input type="text" class="form-control" id="categorySmallName" required>
+                        <div class="invalid-feedback">Vui lòng nhập tên.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="categorySmallCancel">Hủy</button>
+                <button type="button" class="btn btn-primary" id="categorySmallSave">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <!-- SweetAlert2 (pop-up đẹp) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // ===== LẤY TOKEN BẢO MẬT TỪ RAZOR =====
+            const anitforgeryToken = "@antiforgery.GetAndStoreTokens(Context).RequestToken";
+
+            // Bootstrap modals
+            const categoryModalEl = document.getElementById('categoryModal');
+            const categoryModal = new bootstrap.Modal(categoryModalEl);
+            const categorySmallModalEl = document.getElementById('categorySmallModal');
+            const categorySmallModal = new bootstrap.Modal(categorySmallModalEl);
+
+            // SweetAlert2 toast
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
+
+            async function readError(response) {
+                try {
+                    const ct = response.headers.get('content-type') || '';
+                    if (ct.includes('application/json')) {
+                        const data = await response.json();
+                        if (data.errors && Array.isArray(data.errors) && data.errors.length) return data.errors.join('\n');
+                        return data.message || JSON.stringify(data);
+                    }
+                    return await response.text();
+                } catch {
+                    return 'Có lỗi xảy ra.';
+                }
+            }
+
+            // === LOGIC MODAL MỤC LỚN (CHA) ===
+            categoryModalEl.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const action = button.getAttribute('data-action');
+                const form = document.getElementById('categoryForm');
+                const title = document.getElementById('categoryModalLabel');
+                const idInput = document.getElementById('categoryId');
+                const nameInput = document.getElementById('categoryName');
+
+                form.classList.remove('was-validated');
+                nameInput.value = "";
+                idInput.value = "0";
+
+                if (action === 'edit') {
+                    title.textContent = 'Chỉnh sửa Mục Lớn';
+                    const id = button.getAttribute('data-id');
+                    idInput.value = id;
+
+                    (async () => {
+                        try {
+                            const response = await fetch(`/Categories/GetCategory/${id}`);
+                            if (!response.ok) throw new Error(await readError(response));
+                            const data = await response.json();
+                            nameInput.value = data.name;
+                        } catch (e) {
+                            Swal.fire('Lỗi', e.message || 'Không thể tải dữ liệu danh mục.', 'error');
+                        }
+                    })();
+                } else {
+                    title.textContent = 'Tạo Mục Lớn Mới';
+                }
+            });
+
+            document.getElementById('categorySave').addEventListener('click', async function () {
+                const id = parseInt(document.getElementById('categoryId').value);
+                const name = document.getElementById('categoryName').value.trim();
+                const form = document.getElementById('categoryForm');
+
+                if (!name) {
+                    form.classList.add('was-validated');
+                    return;
+                }
+
+                const isCreate = id === 0;
+                const url = isCreate ? '/Categories/CreateCategory' : '/Categories/EditCategory';
+                const data = { Id: id, Name: name };
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': anitforgeryToken
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        categoryModal.hide();
+                        Toast.fire({ icon: 'success', title: isCreate ? 'Thêm danh mục thành công' : 'Cập nhật danh mục thành công' })
+                            .then(() => window.location.reload());
+                    } else {
+                        Swal.fire('Lỗi', result.message || 'Không thể lưu danh mục.', 'error');
+                    }
+                } catch (err) {
+                    Swal.fire('Lỗi', 'Lỗi kết nối hoặc không mong muốn. Vui lòng thử lại.', 'error');
+                }
+            });
+
+            document.querySelectorAll('.btn-delete-category').forEach(button => {
+                button.addEventListener('click', async function () {
+                    const id = this.getAttribute('data-id');
+
+                    const result = await Swal.fire({
+                        title: 'Bạn có chắc chắn?',
+                        text: 'Thao tác này sẽ xóa Mục Lớn và không thể hoàn tác.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Có, xóa!',
+                        cancelButtonText: 'Hủy',
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    try {
+                        const response = await fetch('/Categories/DeleteCategory', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': anitforgeryToken
+                            },
+                            body: JSON.stringify({ Id: parseInt(id) })
+                        });
+                        const res = await response.json();
+                        if (res.success) {
+                            Toast.fire({ icon: 'success', title: 'Xóa danh mục thành công' })
+                                .then(() => window.location.reload());
+                        } else {
+                            Swal.fire('Lỗi', res.message || 'Không thể xóa danh mục.', 'error');
+                        }
+                    } catch (err) {
+                        Swal.fire('Lỗi', 'Lỗi kết nối hoặc không mong muốn. Vui lòng thử lại.', 'error');
+                    }
+                });
+            });
+
+            // === LOGIC MODAL MỤC NHỎ (CON) ===
+            categorySmallModalEl.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const action = button.getAttribute('data-action');
+
+                const form = document.getElementById('categorySmallForm');
+                const title = document.getElementById('categorySmallModalLabel');
+                const idInput = document.getElementById('categorySmallId');
+                const nameInput = document.getElementById('categorySmallName');
+                const parentIdInput = document.getElementById('parentCategoryId');
+
+                form.classList.remove('was-validated');
+                nameInput.value = "";
+                idInput.value = "0";
+
+                if (action === 'edit') {
+                    title.textContent = 'Chỉnh sửa Mục Nhỏ';
+                    const id = button.getAttribute('data-id');
+                    idInput.value = id;
+
+                    (async () => {
+                        try {
+                            const response = await fetch(`/CategorySmalls/GetCategorySmall/${id}`);
+                            if (!response.ok) throw new Error(await readError(response));
+                            const data = await response.json();
+                            nameInput.value = data.name;
+                            parentIdInput.value = data.categoryId;
+                        } catch (e) {
+                            Swal.fire('Lỗi', e.message || 'Không thể tải dữ liệu mục nhỏ.', 'error');
+                        }
+                    })();
+                } else {
+                    title.textContent = 'Tạo Mục Nhỏ Mới';
+                    const categoryId = button.getAttribute('data-category-id');
+                    parentIdInput.value = categoryId;
+                }
+            });
+
+            document.getElementById('categorySmallSave').addEventListener('click', async function () {
+                const id = parseInt(document.getElementById('categorySmallId').value);
+                const name = document.getElementById('categorySmallName').value.trim();
+                const parentId = parseInt(document.getElementById('parentCategoryId').value);
+                const form = document.getElementById('categorySmallForm');
+
+                if (!name) {
+                    form.classList.add('was-validated');
+                    return;
+                }
+
+                const isCreate = id === 0;
+                const url = isCreate ? '/CategorySmalls/CreateCategorySmall' : '/CategorySmalls/EditCategorySmall';
+                const data = { Id: id, Name: name, CategoryId: parentId };
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': anitforgeryToken
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        categorySmallModal.hide();
+                        Toast.fire({ icon: 'success', title: isCreate ? 'Thêm mục nhỏ thành công' : 'Cập nhật mục nhỏ thành công' })
+                            .then(() => window.location.href = `/Categories/Index/${parentId}`);
+                    } else {
+                        Swal.fire('Lỗi', result.message || 'Không thể lưu mục nhỏ.', 'error');
+                    }
+                } catch (err) {
+                    Swal.fire('Lỗi', 'Lỗi kết nối hoặc không mong muốn. Vui lòng thử lại.', 'error');
+                }
+            });
+
+            document.querySelectorAll('.btn-delete-category-small').forEach(button => {
+                button.addEventListener('click', async function () {
+                    const id = this.getAttribute('data-id');
+
+                    const result = await Swal.fire({
+                        title: 'Bạn có chắc chắn?',
+                        text: 'Thao tác này sẽ xóa Mục Nhỏ và không thể hoàn tác.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Có, xóa!',
+                        cancelButtonText: 'Hủy',
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    try {
+                        const response = await fetch('/CategorySmalls/DeleteCategorySmall', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': anitforgeryToken
+                            },
+                            body: JSON.stringify({ Id: parseInt(id) })
+                        });
+                        const res = await response.json();
+                        if (res.success) {
+                            Toast.fire({ icon: 'success', title: 'Xóa mục nhỏ thành công' })
+                                .then(() => window.location.reload());
+                        } else {
+                            Swal.fire('Lỗi', res.message || 'Không thể xóa mục nhỏ.', 'error');
+                        }
+                    } catch (err) {
+                        Swal.fire('Lỗi', 'Lỗi kết nối hoặc không mong muốn. Vui lòng thử lại.', 'error');
+                    }
+                });
+            });
+        });
+    </script>
+}

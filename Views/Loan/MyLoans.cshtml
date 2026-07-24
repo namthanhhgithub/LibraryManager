@@ -1,0 +1,164 @@
+﻿@model IEnumerable<LibraryManager.Models.Loan>
+@{
+    ViewData["Title"] = "Phiếu mượn của tôi";
+}
+
+<style>
+    .loan-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(260px,1fr));
+        gap: 1.25rem;
+    }
+    .loan-card {
+        border: 1px solid #e3e6ea;
+        border-radius: .75rem;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        box-shadow: 0 2px 4px rgba(0,0,0,.06);
+        transition: box-shadow .15s ease, transform .15s ease;
+    }
+    .loan-card:hover {
+        box-shadow: 0 6px 16px rgba(0,0,0,.12);
+        transform: translateY(-3px);
+    }
+    .loan-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-top-left-radius: .75rem;
+        border-top-right-radius: .75rem;
+        background: #f8f9fa;
+    }
+    .loan-body {
+        padding: .9rem .95rem .75rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .loan-title { font-size: 1rem; font-weight: 600; margin: 0 0 .35rem; line-height: 1.25rem; min-height: 2.5rem; }
+    .loan-meta { font-size: .75rem; color: #6c757d; margin-bottom: .4rem; line-height: 1.05rem; }
+    .loan-price { font-weight: 600; color: #dc3545; font-size: .9rem; margin-top: auto; }
+    .loan-status-bar {
+        padding: .55rem .8rem;
+        font-size: .75rem;
+        font-weight: 600;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom-left-radius: .75rem;
+        border-bottom-right-radius: .75rem;
+    }
+    .status-pill { padding: .2rem .55rem; border-radius: 20px; font-size: .65rem; font-weight: 600; letter-spacing: .5px; color: #fff; white-space: nowrap; }
+    .st-borrow { background:#0d6efd; }
+    .st-overdue { background:#dc3545; }
+    .st-return { background:#6c757d; }
+    .st-late { background:#fd7e14; }
+    .st-fined { background:#6610f2; }
+    .fine-tag { color:#6610f2; font-size:.65rem; font-weight:600; border:1px solid #d9c8ff; background:#f4edff; padding:.15rem .4rem; border-radius:4px; margin-left:.4rem; }
+</style>
+
+<div class="container mt-4">
+    <h2 class="fw-bold mb-3">@ViewData["Title"]</h2>
+
+    @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+    @if (TempData["Warning"] != null) { <div class="alert alert-warning">@TempData["Warning"]</div> }
+
+    @if (!Model.Any())
+    {
+        <div class="text-muted py-5 text-center border rounded">Bạn chưa mượn cuốn sách nào.</div>
+    }
+    else
+    {
+        <div class="loan-cards-grid">
+            @foreach (var loan in Model)
+            {
+                var book = loan.Book;
+                var image = string.IsNullOrWhiteSpace(book?.ImagePath)
+                    ? "https://via.placeholder.com/300x420.png?text=Book"
+                    : book.ImagePath;
+
+                string statusText;
+                string statusClass;
+                bool isOverdueBorrow = loan.Status == LibraryManager.Models.LoanStatus.Overdue;
+                bool isReturned = loan.Status == LibraryManager.Models.LoanStatus.Returned;
+                bool hasFine = loan.FineAmount > 0;
+                bool returnedLate = isReturned && loan.ReturnDate.HasValue && loan.ReturnDate.Value.Date > loan.DueDate.Date && !hasFine;
+
+                if (loan.Status == LibraryManager.Models.LoanStatus.Borrowed && loan.DueDate.Date >= DateTime.Now.Date)
+                {
+                    statusText = "Đang mượn";
+                    statusClass = "st-borrow";
+                }
+                else if (isOverdueBorrow)
+                {
+                    statusText = "Đang mượn (quá hạn)";
+                    statusClass = "st-overdue";
+                }
+                else if (isReturned && hasFine)
+                {
+                    // Lý do phạt lấy từ DB (loan.Reason). Fallback nếu trống.
+                    var reason = string.IsNullOrWhiteSpace(loan.Reason) ? "ghi lỗi" : loan.Reason.Trim();
+                    statusText = $"Bị phạt ({reason})";
+                    statusClass = "st-fined";
+                }
+                else if (returnedLate)
+                {
+                    statusText = "Đã trả (trễ)";
+                    statusClass = "st-late";
+                }
+                else if (isReturned)
+                {
+                    statusText = "Đã trả";
+                    statusClass = "st-return";
+                }
+                else
+                {
+                    statusText = "Không xác định";
+                    statusClass = "st-return";
+                }
+
+                var authors = (book?.Authors != null && book.Authors.Any())
+                    ? string.Join(", ", book.Authors.Select(a => a.Name))
+                    : "Không rõ tác giả";
+
+                <div class="loan-card">
+                    <a asp-controller="Home" asp-action="Details" asp-route-id="@loan.BookId">
+                        <img src="@image" alt="@book?.Title" />
+                    </a>
+                    <div class="loan-body">
+                        <h5 class="loan-title">
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@loan.BookId" class="text-decoration-none text-dark">
+                                @book?.Title
+                            </a>
+                        </h5>
+                        <div class="loan-meta"><strong>Tác giả:</strong> @authors</div>
+                        <div class="loan-meta"><strong>NSX:</strong> @book?.Publisher</div>
+                        <div class="loan-meta"><strong>ISBN:</strong> @book?.Isbn</div>
+                        <div class="loan-meta"><strong>Ngày mượn:</strong> @loan.LoanDate.ToString("dd/MM/yyyy")</div>
+                        <div class="loan-meta"><strong>Hạn trả:</strong> @loan.DueDate.ToString("dd/MM/yyyy")</div>
+                        @if (loan.ReturnDate.HasValue)
+                        {
+                            <div class="loan-meta"><strong>Ngày trả:</strong> @loan.ReturnDate.Value.ToString("dd/MM/yyyy")</div>
+                        }
+                        <div class="loan-price">Giá: @book?.Price.ToString("N0") VNĐ</div>
+                    </div>
+                    <div class="loan-status-bar">
+                        <span class="status-pill @statusClass" title="@loan.Reason">@statusText</span>
+                        <div class="d-flex align-items-center">
+                            @if (hasFine)
+                            {
+                                <span class="fine-tag" title="@loan.Reason">
+                                    Phạt: @loan.FineAmount.ToString("N0") VNĐ
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

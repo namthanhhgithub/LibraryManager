@@ -1,0 +1,303 @@
+﻿@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Đăng ký";
+    Layout = "~/Views/Shared/_Layout.cshtml"; // Sử dụng Layout chính
+}
+
+<style>
+    /* 1. Nền trang */
+    body {
+        /* LƯU Ý: Đảm bảo bạn đã di chuyển ảnh vào wwwroot/image/ */
+        background-image: url('/image/RegisterWallpaper.jpg');
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center center;
+        background-attachment: fixed;
+    }
+
+    /* 2. Căn giữa toàn bộ */
+    .register-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+        padding: 2rem 0;
+    }
+
+    /* 3. Thẻ Đăng ký (Card) - HIỆU ỨNG KÍNH MỜ */
+    .register-card {
+        width: 100%;
+        max-width: 500px;
+        border: none;
+        border-radius: 1rem;
+        /* === GLASSMORPHISM === */
+        background: rgba(255, 255, 255, 0.1); /* 1. Màu trắng bán trong suốt */
+        backdrop-filter: blur(15px); /* 2. Hiệu ứng mờ chính */
+        -webkit-backdrop-filter: blur(10px); /* Hỗ trợ Safari */
+        border: 1px solid rgba(255, 255, 255, 0.2); /* 3. Viền kính */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); /* 4. Đổ bóng (Drop shadow) */
+        /* 4. Hiệu ứng (Animation) */
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeIn 0.6s ease-out forwards;
+    }
+
+    /* Animation Keyframes (Đã sửa @@) */
+    @@keyframes fadeIn {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .register-card-body {
+        padding: 2.5rem;
+    }
+
+    .register-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+        .register-header .icon {
+            font-size: 2.5rem;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        .register-header h2 {
+            font-weight: 700;
+            margin-top: 0.5rem;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        .register-header .text-muted {
+            color: #e0e0e0 !important;
+        }
+
+    /* === SỬA LẠI CSS CHO LABEL VÀ INPUT === */
+
+    /* 5. Nhãn (Label) - NẰM BÊN NGOÀI */
+    .form-label {
+        font-weight: 500;
+        color: #e0e0e0; /* Màu chữ nhạt */
+        margin-bottom: 0.5rem;
+    }
+
+    /* 6. Ô nhập liệu (Input) - HIỆU ỨNG CHÌM (Inset Shadow) */
+    .form-control {
+        border-radius: 0.5rem;
+        padding: 1rem;
+        height: 58px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        /* === HIỆU ỨNG CHÌM (Đổ bóng trong) === */
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+        /* Sửa màu chữ placeholder (Email/Password) */
+        .form-control::placeholder {
+            color: #e0e0e0;
+            opacity: 0.7;
+        }
+
+        .form-control:-ms-input-placeholder {
+            color: #e0e0e0;
+        }
+
+        .form-control::-ms-input-placeholder {
+            color: #e0e0e0;
+        }
+
+        /* Khi focus vào ô input */
+        .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #ffffff;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15), 0 0 0 0.25rem rgba(255, 255, 255, 0.25);
+        }
+
+    /* Sửa màu chữ validation */
+    .text-danger {
+        color: #ffc4c4 !important;
+        font-weight: 500;
+        background-color: rgba(0,0,0,0.3);
+        padding: 2px 5px;
+        border-radius: 4px;
+        display: inline-block; /* Hiển thị đẹp hơn */
+        margin-top: 5px;
+    }
+
+    /* 7. Nút Đăng ký (Button) */
+    .btn-register, .btn-login {
+        font-weight: 600;
+        padding: 0.85rem;
+        border-radius: 0.5rem;
+        background: linear-gradient(90deg, #ffffff, #f0f0f0); /* Nút màu trắng */
+        color: #0d6efd; /* Chữ màu xanh */
+        border: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+        .btn-register:hover, .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+            color: #0d6efd !important; /* Giữ chữ màu xanh khi hover */
+        }
+
+    /* 8. Các link phụ (Footer) */
+    .login-footer, .register-footer {
+        font-size: 0.9rem;
+        color: #ffffff;
+    }
+
+    .form-check-label {
+        color: #ffffff;
+    }
+
+    .login-footer a, .register-footer a {
+        text-decoration: none;
+        font-weight: 600;
+        color: #ffffff;
+        border-bottom: 1px solid rgba(255,255,255,0.5);
+        transition: all 0.2s ease;
+    }
+
+        .login-footer a:hover, .register-footer a:hover {
+            color: #fff;
+            border-bottom-color: #fff;
+        }
+
+    /* 9. Dải phân cách "HOẶC" */
+    .divider-line {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        color: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin: 2rem 0;
+    }
+
+        .divider-line::before,
+        .divider-line::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .divider-line:not(:empty)::before {
+            margin-right: 1em;
+        }
+
+        .divider-line:not(:empty)::after {
+            margin-left: 1em;
+        }
+
+    /* 10. Nút Đăng nhập bên ngoài (Google, FB) */
+    .btn-external {
+        font-weight: 500;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+        border-color: rgba(255, 255, 255, 0.3);
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+        .btn-external:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-external i {
+            font-size: 1.2rem;
+            vertical-align: middle;
+            margin-top: -3px;
+        }
+
+    /* 11. Sửa lỗi thanh search bar (nếu có) */
+    .navbar-search-input {
+        border-radius: 20px !important;
+    }
+</style>
+
+<div class="container register-container">
+    <div class="register-card">
+        <div class="register-card-body">
+
+            <div class="register-header">
+                <i class="bi bi-person-plus-fill icon"></i>
+                <h2>Tạo tài khoản mới</h2>
+                <p class="text-muted">Bắt đầu hành trình của bạn với chúng tôi.</p>
+            </div>
+
+            <section>
+                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Email" class="form-label"></label>
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Password" class="form-label"></label>
+                        <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Nhập mật khẩu..." />
+                        <span asp-validation-for="Input.Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.ConfirmPassword" class="form-label"></label>
+                        <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Xác nhận lại mật khẩu..." />
+                        <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-grid my-4">
+                        <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary btn-register">Đăng ký</button>
+                    </div>
+
+                    <div class="text-center small login-footer">
+                        Đã có tài khoản? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Đăng nhập</a>
+                    </div>
+                </form>
+            </section>
+
+            @if (Model.ExternalLogins?.Any() == true)
+            {
+                <section>
+                    <div class="divider-line">HOẶC</div>
+
+                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
+                        <div class="d-grid gap-2">
+                            @foreach (var provider in Model.ExternalLogins!)
+                            {
+                                <button type="submit" class="btn btn-light border btn-external" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">
+                                    @if (provider.Name.Contains("Google"))
+                                    {
+                                        <i class="bi bi-google text-danger me-2"></i>
+                                    }
+                                    else if (provider.Name.Contains("Facebook"))
+                                    {
+                                        <i class="bi bi-facebook text-primary me-2"></i>
+                                    }
+                                    Tiếp tục với @provider.DisplayName
+                                </button>
+                            }
+                        </div>
+                    </form>
+                </section>
+            }
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

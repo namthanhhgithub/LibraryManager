@@ -1,0 +1,314 @@
+﻿@model LibraryManager.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Trang chủ Thư viện";
+}
+
+<div class="container-fluid site-container">
+    <div class="row">
+
+        <div class="col-lg-2">
+            <div class="sticky-sidebar">
+                <h5 class="sidebar-title mb-3">
+                    <i class="bi bi-justify-left me-2"></i>Danh mục
+                </h5>
+                <nav class="nav nav-pills flex-column category-nav-menu">
+
+                    <a class="nav-link @(Model.CurrentCategoryId == null && Model.CurrentCategorySmallId == null ? "active" : string.Empty)"
+                       asp-action="Index">
+                        <i class="bi bi-book me-2"></i>
+                        Tất cả sách
+                    </a>
+
+                    @if (Model.Categories != null && Model.Categories.Any())
+                    {
+                        foreach (var category in Model.Categories)
+                        {
+                            int bookCount = category.CategorySmalls.Sum(sub => sub.Books?.Count() ?? 0);
+                            bool hasSubCategories = category.CategorySmalls.Any();
+                            string collapseId = $"collapse-{category.Id}";
+                            bool isParentActive = Model.CurrentCategoryId == category.Id;
+                            bool isChildActive = Model.CurrentCategorySmallId.HasValue &&
+                            category.CategorySmalls.Any(sub => sub.Id == Model.CurrentCategorySmallId);
+
+                            bool groupIsActive = isParentActive || isChildActive;
+
+                            if (hasSubCategories)
+                            {
+                                <div class="category-group @(groupIsActive ? "group-active" : "")">
+
+                                    <a class="nav-link d-flex justify-content-between @(isParentActive ? "active" : (isChildActive ? "" : "collapsed"))"
+                                       href="#@collapseId"
+                                       data-bs-toggle="collapse"
+                                       aria-expanded="@(groupIsActive ? "true" : "false")"
+                                       aria-controls="@collapseId">
+                                        <span>
+                                            <i class="bi bi-chevron-right me-2"></i>
+                                            @category.Name
+                                        </span>
+                                        <span class="badge bg-light text-dark rounded-pill">
+                                            @bookCount
+                                        </span>
+                                    </a>
+
+                                    <div class="collapse @(groupIsActive ? "show" : "")" id="@collapseId">
+                                        <nav class="nav nav-pills flex-column category-child-list">
+                                            @foreach (var subCategory in category.CategorySmalls)
+                                            {
+                                                <div class="category-child-item">
+                                                    <div class="category-child-connector"></div>
+                                                    <a class="nav-link @(Model.CurrentCategorySmallId == subCategory.Id ? "active" : "")"
+                                                       asp-action="Index"
+                                                       asp-route-categorySmallId="@subCategory.Id"
+                                                       asp-route-searchString="@ViewData["CurrentSearch"]">
+                                                        @subCategory.Name
+                                                        <span class="badge bg-light text-dark rounded-pill float-end">
+                                                            @(subCategory.Books?.Count() ?? 0)
+                                                        </span>
+                                                    </a>
+                                                </div>
+                                            }
+                                        </nav>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <a class="nav-link d-flex justify-content-between @(isParentActive ? "active" : "")"
+                                   asp-action="Index"
+                                   asp-route-categoryId="@category.Id"
+                                   asp-route-searchString="@ViewData["CurrentSearch"]">
+                                    <span>
+                                        <i class="bi bi-chevron-right me-2"></i>
+                                        @category.Name
+                                    </span>
+                                    <span class="badge bg-light text-dark rounded-pill">
+                                        @bookCount
+                                    </span>
+                                </a>
+                            }
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted small px-3">Chưa có danh mục.</span>
+                    }
+                </nav>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="main-banner mb-4">
+            </div>
+
+            @if (!Model.HasSearch && Model.NewBooks.Any())
+            {
+                <section class="new-books-section mb-4">
+                    <h2 class="fw-bold mb-4">Sách mới trong tuần</h2>
+
+                    <div class="swiper new-books-slider">
+                        <div class="swiper-wrapper">
+                            @foreach (var newBook in Model.NewBooks)
+                            {
+                                <div class="swiper-slide">
+                                    <div class="book-card-swiper">
+                                        <div class="book-overlay">
+                                            <a asp-controller="Home" asp-action="Details" asp-route-id="@newBook.Id" class="btn btn-light btn-read-now">
+                                                <i class="bi bi-book-half"></i> Đọc ngay
+                                            </a>
+                                        </div>
+                                        <img src="@(string.IsNullOrEmpty(newBook.ImagePath) ? "https://via.placeholder.com/300x450.png?text=Book" : newBook.ImagePath)"
+                                             alt="@newBook.Title" />
+                                        <div class="book-info">
+                                            <h6 class="text-white">@newBook.Title</h6>
+                                            <small class="text-white-50">
+                                                @if (newBook.Authors.Any())
+                                                {
+                                                    @string.Join(", ", newBook.Authors.Select(a => a.Name))
+                                                }
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="swiper-button-next"></div>
+                        <div class="swiper-button-prev"></div>
+                    </div>
+                </section>
+            }
+
+            <section class="featured-books-section">
+
+                <h2 class="fw-bold mb-4">
+                    @GetPageTitle()
+                </h2>
+
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                    @if (Model.Books.Any())
+                    {
+                        @foreach (var book in Model.Books)
+                        {
+                            <div class="col">
+                                <div class="card h-100 book-card-simple">
+                                    <img src="@(string.IsNullOrEmpty(book.ImagePath) ? "https://via.placeholder.com/300x400.png?text=Book" : book.ImagePath)"
+                                         class="card-img-top"
+                                         alt="@book.Title" />
+                                    <div class="card-body">
+                                        <h6 class="card-title fw-bold">@book.Title</h6>
+                                        <p class="card-text small text-muted">
+                                            @if (book.Authors != null && book.Authors.Any())
+                                            {
+                                                @string.Join(", ", book.Authors.Select(a => a.Name))
+                                            }
+                                        </p>
+                                        <a asp-controller="Home"
+                                           asp-action="Details"
+                                           asp-route-id="@book.Id"
+                                           class="btn btn-sm btn-outline-primary w-100">
+                                            Xem chi tiết
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else if (Model.HasSearch)
+                    {
+                        <p class="text-center text-muted col-12">Không tìm thấy sách nào phù hợp với từ khóa của bạn.</p>
+                    }
+                    else
+                    {
+                        <p class="text-center text-muted col-12">Chưa có sách nào trong mục này.</p>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-2">
+            <div class="sticky-sidebar">
+                <h5 class="sidebar-title mb-3">Lượt xem nhiều</h5>
+                @if (Model?.RecommendedBooks != null && Model.RecommendedBooks.Any(b => b.ViewCount > 0))
+                {
+                    <div class="list-group recommended-list">
+                        @foreach (var rBook in Model.RecommendedBooks.Where(b => b.ViewCount > 0))
+                        {
+                            <a asp-controller="Home"
+                               asp-action="Details"
+                               asp-route-id="@rBook.Id"
+                               class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100">
+                                    <img src="@(string.IsNullOrEmpty(rBook.ImagePath) ? "https://via.placeholder.com/80x100.png?text=Book" : rBook.ImagePath)"
+                                         alt="@rBook.Title"
+                                         class="recommended-img" />
+                                    <div class="ms-2">
+                                        <h6 class="mb-0 fw-bold">@rBook.Title</h6>
+                                        <small class="text-muted">@rBook.ViewCount.ToString("N0") lượt xem</small>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <span class="text-muted small">Chưa có sách nào được xem.</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetPageTitle()
+    {
+        // 1. Ưu tiên "Kết quả tìm kiếm"
+        if (Model.HasSearch)
+        { return "Kết quả tìm kiếm"; }
+
+        // 2. Ưu tiên "Cha > Con" (VD: Giáo khoa > Giáo khoa lớp 1)
+        if (Model.ActiveCategorySmallName != null)
+        {
+            if (Model.ActiveCategoryParentName != null)
+            { return $"{Model.ActiveCategoryParentName} > {Model.ActiveCategorySmallName}"; }
+            return Model.ActiveCategorySmallName;
+        }
+
+        // 3. Ưu tiên "Cha" (VD: Giáo khoa)
+        if (Model.ActiveCategoryName != null)
+        { return Model.ActiveCategoryName; }
+
+        // 4. Mặc định
+        return "Featured Books";
+    }
+}
+
+@section Scripts {
+    <script>
+        // Code Swiper (Giữ nguyên)
+        var swiper = new Swiper(".new-books-slider", {
+            effect: "coverflow",
+            grabCursor: true,
+            centeredSlides: true,
+            slidesPerView: "auto",
+            loop: false,
+            coverflowEffect: {
+                rotate: 20,
+                stretch: 0,
+                depth: 100,
+                modifier: 1,
+                slideShadows: true,
+            },
+            pagination: {
+                el: ".swiper-pagination",
+            },
+            navigation: {
+                nextEl: ".swiper-button-next",
+                prevEl: ".swiper-button-prev",
+            },
+        });
+
+        // ===== JAVASCRIPT CHO BORDER TỰ ĐỘNG =====
+
+        // 1. Lắng nghe các mục collapse
+        var collapseToggles = document.querySelectorAll('.category-nav-menu [data-bs-toggle="collapse"]');
+
+        collapseToggles.forEach(function (toggle) {
+            var collapseTargetSelector = toggle.getAttribute('href');
+            var collapseTarget = document.querySelector(collapseTargetSelector);
+
+            if (collapseTarget) {
+                var categoryGroup = toggle.closest('.category-group');
+
+                // Khi menu BẮT ĐẦU HIỆN
+                collapseTarget.addEventListener('show.bs.collapse', function () {
+                    categoryGroup.classList.add('group-active');
+                });
+
+                // Khi menu BẮT ĐẦU ẨN
+                collapseTarget.addEventListener('hide.bs.collapse', function () {
+                    // Nếu không có mục con nào active, xóa border
+                    var isActiveChild = categoryGroup.querySelector('.collapse .nav-link.active');
+
+                    if (!isActiveChild) {
+                        categoryGroup.classList.remove('group-active');
+                    }
+                });
+            }
+        });
+
+        // 2. Tự động mở menu khi trang tải (Dựa trên CurrentCategory/CurrentCategorySmall)
+        var activeChildLink = document.querySelector('.category-nav-menu .category-child-item .nav-link.active');
+        if (activeChildLink) {
+            var collapseDiv = activeChildLink.closest('.collapse');
+            if (collapseDiv) {
+                // Thêm class 'show' để mở menu
+                collapseDiv.classList.add('show');
+                // Thêm class 'group-active' để hiển thị border
+                var categoryGroup = collapseDiv.closest('.category-group');
+                if (categoryGroup) {
+                    categoryGroup.classList.add('group-active');
+                }
+            }
+        }
+    </script>
+}

@@ -1,0 +1,440 @@
+﻿@model IEnumerable<LibraryManager.Models.ApplicationUser>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Microsoft.AspNetCore.Identity.UserManager<LibraryManager.Models.ApplicationUser> UserManager
+@{
+    ViewData["Title"] = "Quản lý Người dùng";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var token = antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var currentUserId = UserManager.GetUserId(User);
+}
+
+<style>
+    .user-list-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        background-color: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 0.75rem;
+        margin-bottom: 1rem;
+        transition: all 0.2s ease-in-out;
+        position: relative;
+        z-index: 1;
+    }
+
+        .user-list-item.is-active {
+            z-index: 2500;
+        }
+
+        .user-list-item:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-color: #dee2e6;
+            transform: translateY(-2px);
+        }
+
+        .user-list-item.is-current-user {
+            background-color: #e6f0ff;
+            border-color: #0d6efd;
+        }
+
+        .user-list-container .dropdown-menu {
+            z-index: 3000; /* đảm bảo luôn trên các row khác */
+        }
+
+    .user-info-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .avatar-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background-color: #0d6efd;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 1.1rem;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+
+        .avatar-circle.is-user {
+            background-color: #6c757d;
+        }
+
+    .user-details .user-name {
+        font-weight: 600;
+        color: #333;
+        font-size: 1rem;
+        margin-bottom: 0;
+    }
+
+    .user-details .user-email {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    .user-phone-balance {
+        font-size: 0.9rem;
+        color: #495057;
+    }
+
+    .user-balance {
+        font-weight: 600;
+        color: #198754;
+    }
+
+    .status-badge {
+        font-size: 0.8rem;
+        padding: 0.4em 0.7em;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        min-width: 65px;
+        display: inline-block;
+        text-align: center;
+    }
+
+    .dropdown-menu .dropdown-item i {
+        width: 28px;
+        text-align: center;
+    }
+
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold">@ViewData["Title"]</h1>
+</div>
+
+<div class="row text-muted small fw-bold text-uppercase px-3 mb-2">
+    <div class="col-4">Người dùng</div>
+    <div class="col-2 text-center">Trạng thái</div>
+    <div class="col-2 text-center">Số điện thoại</div>
+    <div class="col-2 text-center">Số dư</div>
+    <div class="col-2 text-end">Hành động</div>
+</div>
+
+<div class="user-list-container">
+    @foreach (var user in Model)
+    {
+        string highlightClass = (user.Id == currentUserId) ? "is-current-user" : "";
+        string avatarClass = (user.isAdmin) ? "" : "is-user";
+        char initial = user.UserName?.Length > 0 ? user.UserName.ToUpper()[0] : '?';
+
+        <div class="user-list-item @highlightClass row" data-user-id="@user.Id">
+
+            <div class="user-info-container col-4">
+                <div class="avatar-circle @avatarClass">
+                    @initial
+                </div>
+                <div class="user-details">
+                    <p class="user-name">
+                        @user.UserName
+                        @if (user.Id == currentUserId)
+                        {
+                            <span class="badge border border-primary text-primary rounded-pill ms-2">Bạn</span>
+                        }
+                    </p>
+                    <p class="user-email">@user.Email</p>
+                </div>
+            </div>
+
+            <div class="col-2 d-flex align-items-center justify-content-center">
+                @if (user.isAdmin)
+                {
+                    <span class="badge bg-success rounded-pill status-badge">Admin</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary rounded-pill status-badge">User</span>
+                }
+            </div>
+
+            <div class="col-2 d-flex align-items-center justify-content-center user-phone-balance">
+                @(user.PhoneNumber ?? "Chưa có")
+            </div>
+
+            <div class="col-2 d-flex align-items-center justify-content-center user-phone-balance">
+                <span class="user-balance">@user.Balance.ToString("N0") VNĐ</span>
+            </div>
+
+            <div class="col-2 text-end d-flex align-items-center justify-content-end">
+                <div class="dropdown action-dropdown">
+                    <button class="btn btn-sm btn-outline-danger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Chọn hành động
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+                        <li>
+                            <a class="dropdown-item btn-toggle-admin" href="#" data-status="true">
+                                <i class="bi bi-person-check-fill me-2"></i>Cấp quyền Admin
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item btn-toggle-admin" href="#" data-status="false">
+                                <i class="bi bi-person-x-fill me-2"></i>Xóa quyền Admin
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger btn-delete-user" href="#"
+                               data-user-id="@user.Id"
+                               data-user-name="@user.UserName">
+                                <i class="bi bi-trash-fill me-2"></i>Xóa tài khoản
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="deleteCountdownModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h5 class="modal-title">Deleting user...</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="display-6" id="countdownValue">3</div>
+                <div class="progress mt-2" style="height: 8px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="countdownProgress" role="progressbar" style="width: 0%"></div>
+                </div>
+                <div class="small text-muted mt-2" id="countdownLabel">Deleting in 3 seconds…</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+                // fix lỗi đè lên nhau
+                document.querySelectorAll('.action-dropdown').forEach(function (dd) {
+                    dd.addEventListener('show.bs.dropdown', function () {
+                        document.querySelectorAll('.user-list-item.is-active')
+                            .forEach(r => r.classList.remove('is-active'));
+                        const row = this.closest('.user-list-item');
+                        row?.classList.add('is-active');
+                    });
+                    dd.addEventListener('hidden.bs.dropdown', function () {
+                        const row = this.closest('.user-list-item');
+                        row?.classList.remove('is-active');
+                    });
+                });
+                //
+            const antiForgeryToken =
+                document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                || "@(Context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>().GetAndStoreTokens(Context).RequestToken)";
+
+            const container = document.querySelector(".user-list-container");
+
+            // Countdown modal (có thể bỏ nếu không thích)
+            const countdownModalEl = document.getElementById('deleteCountdownModal');
+            const countdownModal = new bootstrap.Modal(countdownModalEl, { backdrop: 'static', keyboard: false });
+            const countdownValueEl = document.getElementById('countdownValue');
+            const countdownLabelEl = document.getElementById('countdownLabel');
+            const countdownProgressEl = document.getElementById('countdownProgress');
+
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 1800,
+                timerProgressBar: true
+            });
+
+            async function readError(response) {
+                try {
+                    const ct = response.headers.get('content-type') || '';
+                    if (ct.includes('application/json')) {
+                        const data = await response.json();
+                        if (Array.isArray(data.errors) && data.errors.length) return data.errors.join('\n');
+                        return data.message || JSON.stringify(data);
+                    }
+                    return await response.text();
+                } catch {
+                    return 'Có lỗi xảy ra.';
+                }
+            }
+
+            function updateStatusBadge(row, isAdmin) {
+                const badge = row.querySelector('.status-badge');
+                if (!badge) return;
+                if (isAdmin) {
+                    badge.textContent = 'Admin';
+                    badge.classList.remove('bg-secondary');
+                    badge.classList.add('bg-success');
+                } else {
+                    badge.textContent = 'User';
+                    badge.classList.remove('bg-success');
+                    badge.classList.add('bg-secondary');
+                }
+            }
+
+            // Cập nhật menu hành động sau khi đổi quyền
+            function updateActionMenu(row, isAdmin) {
+
+            }
+
+            // Xóa DOM với hiệu ứng
+            function removeUserRow(row) {
+                row.style.transition = 'opacity .35s, transform .35s, height .35s, margin .35s, padding .35s';
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(-25px)';
+                // Sau một chút thu nhỏ chiều cao để mượt
+                setTimeout(() => {
+                    row.style.height = '0';
+                    row.style.margin = '0';
+                    row.style.padding = '0';
+                }, 180);
+                setTimeout(() => {
+                    row.remove();
+                    if (!container.querySelector('.user-list-item')) {
+                        // Thêm thông điệp nếu danh sách trống
+                        container.innerHTML = '<div class="text-muted fst-italic p-3">Danh sách hiện trống.</div>';
+                    }
+                }, 400);
+            }
+
+            container.addEventListener("click", async function (e) {
+                // === Toggle Admin ===
+                const adminButton = e.target.closest('.btn-toggle-admin');
+                if (adminButton) {
+                    e.preventDefault();
+                    const row = adminButton.closest('.user-list-item');
+                    const userId = row.dataset.userId;
+                    const userName = row.querySelector('.user-name')?.textContent.trim() || '';
+                    const statusBadge = row.querySelector('.status-badge');
+                    const isCurrentlyAdmin = statusBadge?.textContent.trim() === 'Admin';
+                    const wantSetAdmin = adminButton.dataset.status === 'true';
+
+                    if (wantSetAdmin && isCurrentlyAdmin) {
+                        Swal.fire('Thông báo', 'Người này đang là quản trị viên.', 'info');
+                        return;
+                    }
+                    if (!wantSetAdmin && !isCurrentlyAdmin) {
+                        Swal.fire('Thông báo', 'Người này không phải là quản trị viên.', 'info');
+                        return;
+                    }
+
+                    const confirmResult = await Swal.fire({
+                        title: wantSetAdmin ? 'Cấp quyền Admin?' : 'Gỡ quyền Admin?',
+                        html: `Tài khoản: <strong>${userName}</strong>`,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Xác nhận',
+                        cancelButtonText: 'Hủy',
+                        reverseButtons: true
+                    });
+                    if (!confirmResult.isConfirmed) return;
+
+                    try {
+                        const form = new URLSearchParams();
+                        form.append('UserId', userId);
+                        form.append('IsAdmin', wantSetAdmin);
+                        form.append('__RequestVerificationToken', antiForgeryToken);
+
+                        const response = await fetch('/Users/ToggleAdminStatus', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                            body: form.toString()
+                        });
+                        const result = await response.json();
+
+                        if (response.ok) {
+                            updateStatusBadge(row, wantSetAdmin);
+                            updateActionMenu(row, wantSetAdmin);
+                            Toast.fire({ icon: 'success', title: result.message || 'Đã cập nhật quyền' });
+                        } else {
+                            Swal.fire('Lỗi', result.message || 'Không thể cập nhật quyền.', 'error');
+                        }
+                    } catch (err) {
+                        Swal.fire('Lỗi', 'Lỗi kết nối. Vui lòng thử lại.', 'error');
+                    }
+                    return;
+                }
+
+                // === Delete User ===
+                const deleteButton = e.target.closest('.btn-delete-user');
+                if (deleteButton) {
+                    e.preventDefault();
+                    const userId = deleteButton.getAttribute('data-user-id');
+                    const userName = deleteButton.getAttribute('data-user-name');
+                    const row = deleteButton.closest('.user-list-item');
+
+                    const confirmResult = await Swal.fire({
+                        title: 'Xóa tài khoản?',
+                        html: `Xóa <strong>${userName}</strong>? Hành động không thể hoàn tác.`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Xóa',
+                        cancelButtonText: 'Hủy',
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+                    if (!confirmResult.isConfirmed) return;
+
+                    // Nếu muốn bỏ countdown: gọi performDelete(userId) trực tiếp và return.
+                    let countdown = 3;
+                    countdownValueEl.textContent = countdown;
+                    countdownLabelEl.textContent = `Deleting in ${countdown} seconds…`;
+                    countdownProgressEl.style.width = '0%';
+                    countdownModal.show();
+
+                    const interval = setInterval(() => {
+                        countdown--;
+                        countdownValueEl.textContent = countdown;
+                        countdownLabelEl.textContent = `Deleting in ${countdown} seconds…`;
+                        countdownProgressEl.style.width = `${((3 - countdown) / 3) * 100}%`;
+                        if (countdown <= 0) {
+                            clearInterval(interval);
+                            performDelete(userId, userName, row);
+                        }
+                    }, 1000);
+
+                    async function performDelete(id, name, domRow) {
+                        try {
+                            const form = new URLSearchParams();
+                            form.append('UserId', id);
+                            form.append('__RequestVerificationToken', antiForgeryToken);
+
+                            const response = await fetch('/Users/DeleteUser', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                                body: form.toString()
+                            });
+
+                            countdownModal.hide();
+
+                            if (response.ok) {
+                                const result = await response.json();
+                                if (result.success) {
+                                    Toast.fire({ icon: 'success', title: `Đã xóa: ${name}` });
+                                    removeUserRow(domRow);
+                                } else {
+                                    Swal.fire('Lỗi', result.message || 'Không thể xóa tài khoản.', 'error');
+                                }
+                            } else {
+                                const msg = await readError(response);
+                                Swal.fire('Lỗi', msg || 'Xóa thất bại.', 'error');
+                            }
+                        } catch (err) {
+                            countdownModal.hide();
+                            Swal.fire('Lỗi', 'Lỗi kết nối. Vui lòng thử lại.', 'error');
+                        }
+                    }
+                    return;
+                }
+            });
+        });
+    </script>
+}

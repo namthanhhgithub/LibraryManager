@@ -1,0 +1,644 @@
+﻿@model IEnumerable<LibraryManager.Models.Book>
+@using LibraryManager.Models
+@{
+    ViewData["Title"] = "Quản lý Sách";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    .admin-book-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .admin-book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+    .admin-book-card-img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .admin-book-card-body {
+        padding: 1rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .admin-book-card .card-title {
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+        max-height: 2.6em; /* Giới hạn 2 dòng */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .admin-book-card .card-text {
+        font-size: 0.875rem;
+        color: #555;
+        margin-bottom: 0.3rem;
+    }
+
+        .admin-book-card .card-text strong {
+            color: #212529;
+        }
+
+    .admin-book-card .card-footer {
+        background-color: #fff;
+        border-top: 1px solid #eee;
+        padding: 0.75rem 1rem;
+        display: flex;
+        justify-content: space-around; /* Hoặc flex-end */
+        gap: 0.5rem;
+        backdrop-filter:blur(10px);
+    }
+
+    .admin-book-card .btn-action {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+        font-size: 1rem;
+        border: none;
+    }
+
+        .admin-book-card .btn-action:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+    .admin-book-card .btn-edit-book {
+        background-color: #0d6efd; /* Primary */
+        color: white;
+    }
+
+    .admin-book-card .btn-delete-book {
+        background-color: #dc3545; /* Danger */
+        color: white;
+    }
+
+    /* Modern Modal Styles */
+    .modal-content {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .modal-header {
+        background-color: #f8f9fa; /* Light background */
+        border-bottom: 1px solid #e9ecef;
+        border-top-left-radius: 15px;
+        border-top-right-radius: 15px;
+        padding: 1.5rem 2rem;
+    }
+
+    .modal-title {
+        font-weight: bold;
+        color: #343a40;
+        font-size: 1.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            outline: none;
+        }
+
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #e9ecef;
+        padding: 1.5rem 2rem;
+        background-color: #f8f9fa;
+        border-bottom-left-radius: 15px;
+        border-bottom-right-radius: 15px;
+    }
+
+        .modal-footer .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .modal-footer .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+            .modal-footer .btn-primary:hover {
+                background-color: #0b5ed7;
+                border-color: #0a58ca;
+            }
+
+        .modal-footer .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+
+    .text-danger.field-validation-error {
+        font-size: 0.85em;
+        margin-top: 0.25em;
+        display: block;
+    }
+</style>
+
+<h1 class="admin-page-title">Quản lý Sách</h1>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form asp-action="Index" method="get" class="d-flex">
+            <input type="text" name="searchString" class="form-control me-2 shadow-sm" placeholder="Tìm kiếm..." value="@ViewData["CurrentFilter"]" />
+            <button type="submit" class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
+        </form>
+    </div>
+    <div class="col-md-6 text-end">
+        <button type="button" class="btn btn-primary shadow-sm" id="btn-create-book">
+            <i class="bi bi-plus-circle-fill me-1"></i> Thêm Sách Mới
+        </button>
+    </div>
+</div>
+
+@if (Model?.Any() == true)
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card admin-book-card">
+                    <img src="@(string.IsNullOrEmpty(item.ImagePath) ? "/images/default_book.jpg" : item.ImagePath)" class="card-img-top admin-book-card-img" alt="Bìa sách @item.Title">
+                    <div class="card-body admin-book-card-body">
+                        <h5 class="card-title">@item.Title</h5>
+                        <p class="card-text"><strong>Tác giả:</strong> @(item.Authors != null && item.Authors.Any() ? string.Join(", ", item.Authors.Select(a => a.Name)) : "N/A")</p>
+                        <p class="card-text"><strong>Danh mục:</strong> @(item.CategorySmall?.Name ?? "N/A")</p>
+                        <p class="card-text"><strong>ISBN:</strong> @(string.IsNullOrWhiteSpace(item.Isbn) ? "N/A" : item.Isbn)</p>
+                        <p class="card-text"><strong>Vị trí:</strong> @(item.Location ?? "N/A")</p>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-sm btn-action btn-edit-book" data-id="@item.Id" title="Sửa"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-action btn-delete-book" data-id="@item.Id" title="Xóa"><i class="bi bi-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info text-center mt-5" role="alert">
+        Không tìm thấy sách nào.
+    </div>
+}
+
+<div class="modal fade" id="bookFormModal" tabindex="-1" aria-labelledby="bookFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="bookForm" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bookFormModalLabel">Thông tin Sách</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="bookId" name="Id" />
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Tên sách <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="title" name="Title" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="isbn" class="form-label">ISBN</label>
+                                <input type="text" class="form-control" id="isbn" name="Isbn">
+                            </div>
+                            <div class="mb-3">
+                                <label for="publisher" class="form-label">Nhà xuất bản</label>
+                                <input type="text" class="form-control" id="publisher" name="Publisher">
+                            </div>
+                            <div class="mb-3">
+                                <label for="location" class="form-label">Vị trí</label>
+                                <input type="text" class="form-control" id="location" name="Location">
+                            </div>
+                            <div class="mb-3">
+                                <label for="imagePath" class="form-label">Ảnh bìa (URL hoặc Upload)</label>
+                                <input type="text" class="form-control mb-2" id="imagePath" name="ImagePath">
+                                <input type="file" class="form-control" id="bookImageFile" name="BookImageFile" accept="image/*">
+                                <img id="imagePreview" class="img-thumbnail mt-2" style="max-width:150px;display:none;" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="price" class="form-label">Giá trị (VNĐ) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="price" name="Price" required min="0">
+                            </div>
+                            <div class="mb-3">
+                                <label for="stockQuantity" class="form-label">Số lượng <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="stockQuantity" name="StockQuantity" required min="0" value="1">
+                            </div>
+                            <div class="mb-3">
+                                <label for="bookAuthors" class="form-label fw-semibold">Tác giả (gõ để tìm hoặc Enter để tạo mới)</label>
+                                <select id="bookAuthors" name="SelectedAuthorIds" class="form-select" multiple></select>
+                                <small class="text-muted">Nhập để tìm, chọn từ gợi ý hoặc nhấn Enter để tạo tác giả mới.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label for="categorySmallId" class="form-label">Danh mục nhỏ</label>
+                                <select id="categorySmallId" name="CategorySmallId" class="form-select">
+                                    <option value="">-- Chọn danh mục --</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="summary" class="form-label">Tóm tắt</label>
+                                <textarea id="summary" name="Summary" rows="5" class="form-control"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<form id="antiForgeryForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.full.min.js"></script>
+
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof bootstrap === 'undefined') { console.error('Bootstrap JS chưa load'); return; }
+            if (typeof $ === 'undefined') { console.error('jQuery chưa load'); return; }
+
+            // Toast cấu hình chung
+            var Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
+
+            var createBtn = document.getElementById('btn-create-book');
+            var editBtns = document.querySelectorAll('.btn-edit-book');
+            var bookFormModalEl = document.getElementById('bookFormModal');
+            if (!bookFormModalEl) { console.error('Không tìm thấy #bookFormModal'); return; }
+            var bookFormModal = new bootstrap.Modal(bookFormModalEl);
+            var bookForm = document.getElementById('bookForm');
+            if (!bookForm) { console.error('Không tìm thấy #bookForm'); return; }
+
+            var antiForgeryToken =
+                (bookForm.querySelector('input[name="__RequestVerificationToken"]') &&
+                 bookForm.querySelector('input[name="__RequestVerificationToken"]').value) ||
+                (document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]') &&
+                 document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]').value) ||
+                '';
+
+            var $authors = $('#bookAuthors');
+            var categorySmallSelect = document.getElementById('categorySmallId');
+            var imagePathInput = document.getElementById('imagePath');
+            var bookImageFileInput = document.getElementById('bookImageFile');
+            var imagePreview = document.getElementById('imagePreview');
+            var modalLabel = document.getElementById('bookFormModalLabel');
+
+            var bookIdInput = document.getElementById('bookId');
+            var titleInput = document.getElementById('title');
+            var isbnInput = document.getElementById('isbn');
+            var publisherInput = document.getElementById('publisher');
+            var locationInput = document.getElementById('location');
+            var priceInput = document.getElementById('price');
+            var stockInput = document.getElementById('stockQuantity');
+            var summaryInput = document.getElementById('summary');
+
+            // Re-init Select2 safely (destroy previous if any)
+            if ($authors.data('select2')) { $authors.select2('destroy'); }
+
+            $authors.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: 'Nhập để tìm hoặc Enter tạo mới',
+                tags: true,
+                tokenSeparators: [','],
+                minimumInputLength: 1,
+                ajax: {
+                    url: '/api/Authors',
+                    dataType: 'json',
+                    delay: 200,
+                    data: function (params) { return { term: params.term || '' }; },
+                    processResults: function (data) {
+                        return {
+                            results: data.map(function (a) {
+                                var idVal = (a.id !== undefined && a.id !== null) ? a.id : a.Id;
+                                var nameVal = (a.name !== undefined && a.name !== null) ? a.name : a.Name;
+                                return { id: idVal, text: nameVal };
+                            })
+                        };
+                    }
+                },
+                createTag: function (params) {
+                    var term = (params.term || '').trim();
+                    if (!term) return null;
+                    return { id: 'new:' + term, text: term, newTag: true };
+                },
+                templateResult: function (data) {
+                    var span = document.createElement('span');
+                    span.textContent = data.text || '';
+                    if (data.newTag) {
+                        var badge = document.createElement('span');
+                        badge.className = 'badge bg-primary ms-2';
+                        badge.textContent = 'Tạo mới';
+                        span.appendChild(badge);
+                    }
+                    return span;
+                }
+            });
+
+            // Tạo tác giả tức thì khi chọn tag mới
+            $authors.on('select2:select', async function (e) {
+                var item = e.params && e.params.data ? e.params.data : null;
+                if (!item || typeof item.id !== 'string' || item.id.indexOf('new:') !== 0) return;
+                var name = (item.text || '').trim();
+                if (!name) return;
+
+                try {
+                    var resp = await fetch('/api/Authors', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken
+                        },
+                        body: JSON.stringify({ name: name })
+                    });
+                    var result = await resp.json();
+                    if (resp.ok && result.success && result.id) {
+                        var opt = new Option(result.name, result.id, true, true);
+                        $authors.find('option[value="' + item.id + '"]').remove();
+                        $authors.append(opt).trigger('change');
+                        // Toast.fire({ icon: 'success', title: 'Đã tạo tác giả: ' + result.name });
+                    } else {
+                        $authors.find('option[value="' + item.id + '"]').remove();
+                        $authors.trigger('change');
+                        Swal.fire('Lỗi', (result && result.message) || 'Không thể tạo tác giả.', 'error');
+                    }
+                } catch {
+                    $authors.find('option[value="' + item.id + '"]').remove();
+                    $authors.trigger('change');
+                    Swal.fire('Lỗi', 'Lỗi kết nối khi tạo tác giả.', 'error');
+                }
+            });
+
+            async function loadCategories() {
+                try {
+                    var resp = await fetch('/api/CategorySmalls', { credentials: 'same-origin' });
+                    var cats = await resp.json();
+                    categorySmallSelect.innerHTML = '<option value="">-- Chọn danh mục --</option>';
+                    cats.forEach(function (c) {
+                        var idVal = (c.id !== undefined && c.id !== null) ? c.id : c.Id;
+                        var nameVal = (c.name !== undefined && c.name !== null) ? c.name : c.Name;
+                        var parentName = (c.categoryName !== undefined && c.categoryName !== null) ? c.categoryName : c.CategoryName;
+                        var opt = document.createElement('option');
+                        opt.value = idVal;
+                        opt.textContent = nameVal + ' (' + parentName + ')';
+                        categorySmallSelect.appendChild(opt);
+                    });
+                } catch (e) {
+                    Swal.fire('Lỗi', 'Không thể tải danh mục.', 'error');
+                }
+            }
+
+            function resetForm() {
+                bookForm.reset();
+                bookIdInput.value = '';
+                imagePreview.style.display = 'none';
+                imagePreview.src = '';
+                $authors.val(null).trigger('change');
+                $authors.find('option').remove();
+            }
+
+            imagePathInput.addEventListener('input', function () {
+                var v = imagePathInput.value.trim();
+                if (v) {
+                    imagePreview.src = v;
+                    imagePreview.style.display = 'block';
+                    bookImageFileInput.value = '';
+                } else {
+                    imagePreview.style.display = 'none';
+                    imagePreview.src = '';
+                }
+            });
+
+            bookImageFileInput.addEventListener('change', function () {
+                if (this.files && this.files[0]) {
+                    var r = new FileReader();
+                    r.onload = function (e) {
+                        imagePreview.src = e.target.result;
+                        imagePreview.style.display = 'block';
+                    };
+                    r.readAsDataURL(this.files[0]);
+                    imagePathInput.value = '';
+                } else {
+                    imagePreview.style.display = 'none';
+                    imagePreview.src = '';
+                }
+            });
+
+            // Thêm sách
+            createBtn.addEventListener('click', async function () {
+                resetForm();
+                bookForm.action = '/Books/Create';
+                modalLabel.textContent = 'Thêm Sách Mới';
+                bookFormModal.show();
+                await loadCategories();
+            });
+
+            // Chỉnh sửa
+            editBtns.forEach(function (btn) {
+                btn.addEventListener('click', async function () {
+                    var id = btn.getAttribute('data-id');
+                    if (!id) return;
+                    resetForm();
+                    bookForm.action = '/Books/Edit/' + id;
+                    modalLabel.textContent = 'Chỉnh sửa Sách';
+                    bookFormModal.show();
+                    await loadCategories();
+                    try {
+                        var resp = await fetch('/api/Books/' + id, { credentials: 'same-origin' });
+                        if (!resp.ok) throw new Error('Không tải được dữ liệu sách.');
+                        var book = await resp.json();
+
+                        titleInput.value = book.title || book.Title || '';
+                        bookIdInput.value = (book.id || book.Id || '');
+                        isbnInput.value = book.isbn || book.Isbn || '';
+                        publisherInput.value = book.publisher || book.Publisher || '';
+                        locationInput.value = book.location || book.Location || '';
+                        priceInput.value = book.price != null ? book.price : (book.Price != null ? book.Price : '');
+                        stockInput.value = book.stockQuantity != null ? book.stockQuantity : (book.StockQuantity != null ? book.StockQuantity : 0);
+                        summaryInput.value = book.summary || book.Summary || '';
+                        imagePathInput.value = book.imagePath || book.ImagePath || '';
+                        if (imagePathInput.value) {
+                            imagePreview.src = imagePathInput.value;
+                            imagePreview.style.display = 'block';
+                        }
+
+                        if (Array.isArray(book.authors)) {
+                            book.authors.forEach(function (a) {
+                                var idVal = a.id || a.Id;
+                                var textVal = a.name || a.Name;
+                                if (idVal && textVal) {
+                                    var opt = new Option(textVal, idVal, true, true);
+                                    $authors.append(opt);
+                                }
+                            });
+                            $authors.trigger('change');
+                        }
+
+                        var catId = book.categorySmallId || book.CategorySmallId;
+                        if (catId) categorySmallSelect.value = catId;
+                    } catch (e) {
+                        Swal.fire('Lỗi', e.message || 'Không thể tải sách.', 'error');
+                    }
+                });
+            });
+
+            // Submit (Create/Edit)
+            bookForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var formData = new FormData(bookForm);
+                var isCreate = /\/Books\/Create$/i.test(bookForm.action);
+                if (isCreate) formData.delete('Id');
+                if (!categorySmallSelect.value) formData.delete('CategorySmallId');
+
+                if (imagePathInput.value.trim()) {
+                    formData.delete('BookImageFile');
+                } else if (!bookImageFileInput.files.length) {
+                    formData.delete('BookImageFile');
+                }
+
+                try {
+                    var response = await fetch(bookForm.action, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin',
+                        headers: antiForgeryToken ? { 'RequestVerificationToken': antiForgeryToken } : {}
+                    });
+                    var ct = response.headers.get('content-type') || '';
+                    var data = ct.indexOf('application/json') > -1 ? await response.json() : null;
+                    if (response.ok && data && data.success) {
+                        bookFormModal.hide();
+                        Toast.fire({ icon: 'success', title: isCreate ? 'Thêm sách thành công' : 'Cập nhật sách thành công' })
+                            .then(function () { location.reload(); });
+                    } else {
+                        var msg = (data && (data.message || (Array.isArray(data.errors) ? data.errors.join('\n') : ''))) || await response.text() || 'Có lỗi xảy ra.';
+                        Swal.fire('Lỗi', msg, 'error');
+                    }
+                } catch (err) {
+                    Swal.fire('Lỗi', 'Lỗi kết nối.', 'error');
+                }
+            });
+
+            // Xóa
+            document.querySelectorAll('.btn-delete-book').forEach(function (btn) {
+                btn.addEventListener('click', async function () {
+                    var id = btn.getAttribute('data-id');
+                    if (!id) return;
+
+                    var confirmResult = await Swal.fire({
+                        title: 'Xóa sách?',
+                        text: 'Hành động này không thể hoàn tác.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Xóa',
+                        cancelButtonText: 'Hủy',
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+                    if (!confirmResult.isConfirmed) return;
+
+                    try {
+                        var resp = await fetch('/Books/Delete/' + id, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: antiForgeryToken ? { 'RequestVerificationToken': antiForgeryToken } : {}
+                        });
+                        var data = await resp.json().catch(function () { return null; });
+                        if (resp.ok && data && data.success) {
+                            Toast.fire({ icon: 'success', title: 'Đã xóa sách' })
+                                .then(function () { location.reload(); });
+                        } else {
+                            Swal.fire('Lỗi', (data && data.message) || 'Không thể xóa.', 'error');
+                        }
+                    } catch {
+                        Swal.fire('Lỗi', 'Lỗi kết nối.', 'error');
+                    }
+                });
+            });
+
+            // Auto open edit if query param
+            (function autoOpenEditModal() {
+                var id = new URLSearchParams(location.search).get('editBookId');
+                if (id) {
+                    var btn = document.querySelector('.btn-edit-book[data-id="' + id + '"]');
+                    if (btn) setTimeout(function () { btn.click(); }, 120);
+                }
+            })();
+        });
+    </script>
+}

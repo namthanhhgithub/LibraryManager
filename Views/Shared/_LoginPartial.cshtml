@@ -1,0 +1,76 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using LibraryManager.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<!-- Hiển thị "Số dư" và "Avatar" khi đã đăng nhập -->
+@if (SignInManager.IsSignedIn(User))
+{
+    // Lấy thông tin user đầy đủ (để lấy Số dư và isAdmin)
+    var user = await UserManager.GetUserAsync(User);
+    var balance = user?.Balance ?? 0;
+    var isAdmin = user?.isAdmin ?? false; // <-- LẤY GIÁ TRỊ isAdmin
+
+        <ul class="navbar-nav ms-auto align-items-center">
+
+            <!-- 1. Hiển thị Số dư -->
+            <li class="nav-item">
+                <span class="navbar-text balance-display">
+                    <i class="bi bi-wallet2 me-1"></i>
+                    @balance.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) VNĐ
+                </span>
+            </li>
+
+            <!-- 2. Avatar + Dropdown (Thêm mx-2 để tạo khoảng cách) -->
+            <li class="nav-item dropdown mx-2">
+                <a class="nav-link dropdown-toggle user-avatar" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-person-circle"></i> <!-- Icon Avatar -->
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                    <li><h6 class="dropdown-header">@user?.UserName</h6></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" id="manage" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
+                            <i class="bi bi-person-gear"></i> Quản lý tài khoản
+                        </a>
+                    </li>
+                <li>
+                    <a class="dropdown-item" asp-controller="Loan" asp-action="MyLoans">
+                        <i class="bi bi-receipt"></i> Phiếu mượn của tôi
+                    </a>
+                </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form id="logoutForm" class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                            <button id="logout" type="submit" class="btn btn-link btn-logout">
+                                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </li>
+
+            <!-- 3. Nút "Quản lý" (ĐÃ DI CHUYỂN XUỐNG DƯỚI) -->
+            @if (isAdmin)
+            {
+                    <li class="nav-item">
+                <a class="btn btn-outline-danger btn-sm admin-button" asp-route="AdminDashboard">
+                            <i class="bi bi-gear-fill me-1"></i> Quản lý Thư viện
+                        </a>
+                    </li>
+            }
+
+        </ul>
+}
+else
+{
+        <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+                <a class="nav-link" id="register" asp-area="Identity" asp-page="/Account/Register">Đăng ký</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="login" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
+            </li>
+        </ul>
+}
+

@@ -1,0 +1,283 @@
+﻿@model LibraryManager.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold">@ViewData["Title"]</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="display-4 text-primary me-3"><i class="bi bi-journal-album"></i></div>
+                <div>
+                    <div class="text-muted">TỔNG SỐ SÁCH</div>
+                    <h3 class="fw-bold">@Model.TotalBooks.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="display-4 text-success me-3"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <div class="text-muted">TỔNG SỐ USERS</div>
+                    <h3 class="fw-bold">@Model.TotalUsers.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="display-4 text-warning me-3"><i class="bi bi-cash-coin"></i></div>
+                <div>
+                    <div class="text-muted">DOANH THU (PHẠT)</div>
+                    <h3 class="fw-bold">@Model.TotalRevenue.ToString("N0") VNĐ</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="display-4 text-danger me-3"><i class="bi bi-receipt-cutoff"></i></div>
+                <div>
+                    <div class="text-muted">ĐANG MƯỢN</div>
+                    <h3 class="fw-bold">@Model.PendingLoans.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <div class="card shadow-sm admin-table-card h-100">
+            <div class="card-header">
+                <h5 class="mb-0 fw-bold">Tổng sách hiện có</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm admin-table-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Top 5 Sách xem nhiều nhất</h5>
+                <div class="swiper-nav-buttons">
+                    <div class="swiper-button-prev top-viewed-prev"></div>
+                    <div class="swiper-button-next top-viewed-next"></div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="swiper top-viewed-slider">
+                    <div class="swiper-wrapper">
+                        @foreach (var book in Model.TopViewedBooks)
+                        {
+                            <div class="swiper-slide">
+                                <div class="book-slide-card">
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@book.Id" target="_blank">
+                                        <img src="@(string.IsNullOrEmpty(book.ImagePath) ? "https://via.placeholder.com/150x220.png?text=Book" : book.ImagePath)"
+                                             alt="@book.Title" class="book-slide-img shadow-sm" />
+                                    </a>
+                                    <div class="book-slide-info">
+                                        <h6 class="book-slide-title">@book.Title</h6>
+                                        <span class="badge bg-primary">@book.ViewCount.ToString("N0") lượt xem</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <div class="card shadow-sm admin-table-card h-100">
+            <div class="card-header">
+                <h5 class="mb-0 fw-bold">Bình luận Mới nhất</h5>
+            </div>
+            <div class="card-body overflow-auto" style="max-height: 400px;" id="comment-feed-list">
+                @foreach (var comment in Model.RecentComments)
+                {
+                    <div class="comment-feed-item">
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold text-primary">@comment.ApplicationUser?.UserName</span>
+
+                            <div class="d-flex align-items-center">
+                                <small class="text-muted me-2">@comment.PostedAt.ToString("HH:mm dd/MM/yy")</small>
+
+                                <button class="btn btn-sm btn-outline-danger btn-delete-comment"
+                                        data-comment-id="@comment.Id" title="Xóa bình luận này">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="comment-text mb-1">@comment.Content</p>
+                        <small class="d-block text-muted">
+                            Trên sách: <a asp-controller="Home" asp-action="Details" asp-route-id="@comment.BookId" target="_blank">@comment.Book?.Title</a>
+                        </small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm admin-table-card h-100">
+            <div class="card-header">
+                <h5 class="mb-0 fw-bold">Top 5 Sách được Yêu thích</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="likedChart" style="max-height: 400px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            // ===== ĐĂNG KÝ PLUGIN HIỂN THỊ % (MỚI) =====
+            Chart.register(ChartDataLabels);
+
+            // 1. Dữ liệu Biểu đồ Category (Lấy từ ViewModel)
+            var catData = {
+                labels: @Html.Raw(Json.Serialize(Model.CategoryChart.Labels)),
+                datasets: [{
+                    label: 'Số lượng sách',
+                    data: @Html.Raw(Json.Serialize(Model.CategoryChart.Data)),
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 159, 64, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            // Vẽ Biểu đồ 1 (Biểu đồ tròn) - ĐÃ CẬP NHẬT
+            var ctxCat = document.getElementById('categoryChart').getContext('2d');
+            new Chart(ctxCat, {
+                type: 'doughnut',
+                data: catData,
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'top' },
+                        // ===== THÊM CODE HIỂN THỊ % (MỚI) =====
+                        datalabels: {
+                            color: '#fff',
+                            font: { weight: 'bold', size: 14 },
+                            formatter: (value, ctx) => {
+                                // Tính tổng
+                                const sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                // Tính %
+                                const percentage = (value / sum * 100).toFixed(1) + '%';
+                                return percentage;
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Dữ liệu Biểu đồ Like (Giữ nguyên)
+             var likeData = {
+                labels: @Html.Raw(Json.Serialize(Model.TopLikedChart.Labels)),
+                datasets: [{
+                    label: 'Lượt thích',
+                    data: @Html.Raw(Json.Serialize(Model.TopLikedChart.Data)),
+                    backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            };
+            var ctxLike = document.getElementById('likedChart').getContext('2d');
+            new Chart(ctxLike, {
+                type: 'bar',
+                data: likeData,
+                options: {
+                    responsive: true,
+                    indexAxis: 'y', // Biểu đồ ngang
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+
+            // 3. ===== KHỞI TẠO SWIPER SÁCH XEM NHIỀU (MỚI) =====
+            new Swiper(".top-viewed-slider", {
+                slidesPerView: 3, // Hiển thị 3 slide
+                spaceBetween: 15, // Khoảng cách giữa các slide
+                loop: false,
+                navigation: {
+                    nextEl: ".top-viewed-next",
+                    prevEl: ".top-viewed-prev",
+                },
+                breakpoints: {
+                    // Khi màn hình nhỏ hơn
+                    768: {
+                        slidesPerView: 2
+                    }
+                }
+            });
+
+            // 4. ===== JAVASCRIPT XÓA COMMENT (MỚI) =====
+            const commentList = document.getElementById('comment-feed-list');
+
+            if (commentList) { // Thêm kiểm tra null
+                commentList.addEventListener('click', async function(event) {
+                    const deleteButton = event.target.closest('.btn-delete-comment');
+                    if (!deleteButton) return;
+
+                    const commentId = deleteButton.getAttribute('data-comment-id');
+                    const commentItem = deleteButton.closest('.comment-feed-item');
+
+                    if (!confirm("Bạn có chắc chắn muốn XÓA VĨNH VIỄN bình luận này?")) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/Admin/DeleteComment', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                // Cần thêm AntiForgeryToken nếu bạn đã bật
+                            },
+                            body: JSON.stringify({ commentId: parseInt(commentId) })
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok && data.success) {
+                            commentItem.style.transition = 'opacity 0.3s ease';
+                            commentItem.style.opacity = '0';
+                            setTimeout(() => {
+                                commentItem.remove();
+                            }, 300);
+                        } else {
+                            alert(data.message || "Lỗi: Không thể xóa bình luận.");
+                        }
+                    } catch (err) {
+                        alert("Lỗi kết nối máy chủ. Vui lòng thử lại.");
+                    }
+                });
+            }
+        });
+    </script>
+}

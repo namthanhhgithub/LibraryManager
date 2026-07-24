@@ -1,0 +1,108 @@
+﻿@model LibraryManager.Models.Loan
+@{
+    ViewData["Title"] = "Tạo Phiếu mượn mới";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold">@ViewData["Title"]</h1>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card shadow-sm admin-table-card">
+    <div class="card-body" style="max-width: 700px;">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label for="userSelect" class="form-label fw-semibold">1. Tìm người mượn (User)</label>
+                <select id="userSelect" name="userId" class="form-select" required></select>
+            </div>
+
+            <div class="mb-3">
+                <label for="bookSelect" class="form-label fw-semibold">2. Tìm sách (chỉ sách còn hàng)</label>
+                <select id="bookSelect" name="bookId" class="form-select" required></select>
+                <div id="pageOutOfStockMsg" class="text-danger mt-2 d-none">sách đã được mượn hết</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-3" id="btnPageCreateLoan" disabled>
+                <i class="bi bi-save-fill me-2"></i>Lưu Phiếu mượn
+            </button>
+            <a asp-action="Index" class="btn btn-secondary mt-3">Hủy</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const btn = document.getElementById('btnPageCreateLoan');
+            const msg = document.getElementById('pageOutOfStockMsg');
+            let selectedBookOutOfStock = false;
+
+            function updateButtonState() {
+                const hasUser = !!$('#userSelect').val();
+                const hasBook = !!$('#bookSelect').val();
+                btn.disabled = !(hasUser && hasBook && !selectedBookOutOfStock);
+            }
+
+            $('#userSelect').select2({
+                placeholder: "Gõ email hoặc tên user...",
+                minimumInputLength: 2,
+                ajax: {
+                    url: "@Url.Action("SearchUsers", "Loan")",
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return { term: params.term };
+                    },
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                }
+            }).on('change', updateButtonState);
+
+            $('#bookSelect').select2({
+                placeholder: "Gõ tên sách...",
+                minimumInputLength: 2,
+                ajax: {
+                    url: "@Url.Action("SearchBooks", "Loan")",
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return { term: params.term };
+                    },
+                    processResults: function (data) {
+                        return { results: data };
+                    }
+                }
+            }).on('change', updateButtonState)
+              .on('select2:select', async function (e) {
+                  const id = e.params.data.id;
+                  selectedBookOutOfStock = false;
+                  msg.classList.add('d-none');
+                  try {
+                      const resp = await fetch(`/api/Books/${id}`);
+                      if (resp.ok) {
+                          const book = await resp.json();
+                          const stock = (book.stockQuantity ?? book.StockQuantity ?? 0);
+                          selectedBookOutOfStock = stock <= 0;
+                          if (selectedBookOutOfStock) msg.classList.remove('d-none');
+                      }
+                  } catch {}
+                  updateButtonState();
+              })
+              .on('select2:unselect', function () {
+                  selectedBookOutOfStock = false;
+                  msg.classList.add('d-none');
+                  updateButtonState();
+              });
+
+            updateButtonState();
+        });
+    </script>
+}

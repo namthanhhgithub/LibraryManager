@@ -1,0 +1,1426 @@
+﻿@model IEnumerable<LibraryManager.Models.Loan>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewData["Title"] = "Quản lý Phiếu mượn";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var token = antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var defaultDueDate = DateTime.Now.AddDays(14).ToString("yyyy-MM-dd");
+}
+
+<style>
+    .book-preview-card {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        transition: box-shadow .3s ease, transform .3s ease;
+    }
+
+        .book-preview-card:hover {
+            box-shadow: 0 6px 18px rgba(0,0,0,.08);
+            transform: translateY(-2px);
+        }
+
+    .book-preview-img {
+        width: 80px;
+        height: 110px;
+        object-fit: contain;
+        border-radius: 0.4rem;
+        flex-shrink: 0;
+        background: linear-gradient(145deg,#e9ecef,#f8f9fa);
+        border: 1px solid #ddd;
+    }
+
+    .book-preview-details {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .book-preview-title {
+        font-weight: 600;
+        font-size: 1.1rem;
+        color: #000;
+        margin-bottom: 0.25rem;
+    }
+
+    .book-preview-info {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    .nav-tabs .nav-link {
+        font-weight: 600;
+        position: relative;
+        transition: color .25s ease;
+    }
+
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+        }
+
+            .nav-tabs .nav-link.active:after {
+                content: "";
+                position: absolute;
+                left: 10%;
+                right: 10%;
+                bottom: 0;
+                height: 3px;
+                background: linear-gradient(90deg,#0d6efd,#6610f2);
+                border-radius: 2px;
+            }
+
+    .fine-option {
+        display: block;
+        padding: 0.75rem 1rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        margin-bottom: 0.6rem;
+        cursor: pointer;
+        background: #fff;
+        transition: border-color .25s, background .25s, box-shadow .25s;
+    }
+
+        .fine-option:hover {
+            background-color: #f5f9ff;
+            border-color: #bcd3ff;
+            box-shadow: 0 3px 8px rgba(13,110,253,.08);
+        }
+
+        .fine-option input {
+            margin-right: 0.6rem;
+        }
+
+            .fine-option input:checked + label,
+            .fine-option input:checked ~ label {
+                font-weight: 600;
+                color: #0d6efd;
+            }
+
+    #createLoanModal .modal-dialog {
+        max-width: 820px;
+    }
+
+    #createLoanModal .modal-content {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,.12);
+        overflow: hidden;
+        background: linear-gradient(135deg,#ffffff 0%, #f7f9ff 65%, #eef3ff 100%);
+    }
+
+    #createLoanModal .modal-header {
+        background: linear-gradient(90deg,#0d6efd,#4f46e5);
+        padding: 1rem 1.25rem;
+        color: #fff;
+    }
+
+    #createLoanModal .modal-title {
+        font-weight: 600;
+        letter-spacing: .5px;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+        #createLoanModal .modal-title:before {
+            content: "📘";
+            font-size: 1.15rem;
+        }
+
+    #createLoanModal .btn-close {
+        filter: invert(1);
+    }
+
+    #createLoanForm .form-label {
+        font-weight: 500;
+        font-size: .85rem;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #495057;
+    }
+
+    #createLoanForm .form-select, #createLoanForm .form-control {
+        border-radius: .55rem;
+        border: 1px solid #ced4da;
+        background-color: #ffffff;
+        transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+
+        #createLoanForm .form-select:focus, #createLoanForm .form-control:focus {
+            border-color: #5b8def;
+            box-shadow: 0 0 0 .18rem rgba(13,110,253,.15);
+            background: #fdfefe;
+        }
+
+    #bookInfoPlaceholder {
+        padding: .9rem .95rem;
+        border: 2px dashed #d0dae7;
+        border-radius: .75rem;
+        background: #fcfdff;
+        font-size: .9rem;
+        transition: background .3s ease;
+    }
+
+        #bookInfoPlaceholder:hover {
+            background: #f3f8ff;
+        }
+
+    #bookInfoPreview {
+        animation: fadeSlide .4s ease;
+        background: linear-gradient(145deg,#ffffff,#f1f6ff);
+        border: 1px solid #d9e4ef;
+    }
+
+        #bookInfoPreview .book-preview-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+    #bookInfoImage {
+        border: 1px solid #d3dae2;
+        box-shadow: 0 4px 10px rgba(0,0,0,.06);
+    }
+
+    #loanErrorSummary, #returnErrorSummary {
+        border-radius: .65rem;
+        font-size: .85rem;
+        background: linear-gradient(135deg,#ffe5e5,#fff5f5);
+        border: 1px solid #f5b9b9;
+    }
+
+    #createLoanModal .modal-footer .btn-primary {
+        background: linear-gradient(90deg,#0d6efd 0%, #2563eb 50%, #4f46e5 100%);
+        border: none;
+        background-size: 200% 100%;
+        transition: background-position .4s, box-shadow .3s;
+    }
+
+        #createLoanModal .modal-footer .btn-primary:hover {
+            background-position: 100% 0;
+            box-shadow: 0 6px 18px rgba(13,110,253,.3);
+        }
+
+    @@keyframes fadeSlide {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    #createLoanModal .select2-container .select2-selection--single {
+        height: 42px;
+        padding: 6px 10px;
+        border-radius: .55rem;
+        border: 1px solid #ced4da;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    #createLoanModal .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 28px;
+        font-size: .9rem;
+    }
+
+    #createLoanModal .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 8px;
+    }
+
+    #createLoanModal .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #5b8def;
+        box-shadow: 0 0 0 .18rem rgba(13,110,253,.15);
+    }
+
+    @@media (max-width: 576px) {
+        #createLoanModal .modal-dialog {
+            margin: 0.75rem;
+        }
+
+        #createLoanModal .modal-content {
+            border-radius: .85rem;
+        }
+
+        #createLoanForm .row > div {
+            margin-bottom: .75rem;
+        }
+
+        .loan-search-bar {
+            padding: .85rem .9rem;
+        }
+    }
+
+
+
+    /* --- Search Bar Styling (as previously added) --- */
+    .loan-search-bar {
+        background: linear-gradient(145deg,#ffffff,#f3f7ff);
+        border: 1px solid #d9e4ef;
+        border-radius: 1rem;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 4px 14px rgba(13,110,253,.08);
+        position: relative;
+        overflow: hidden;
+    }
+    .loan-search-bar:before {
+        content: "";
+        position: absolute;
+        top: -40px; right: -40px;
+        width: 160px; height: 160px;
+        background: radial-gradient(circle at center,#e0eaff 0%,rgba(255,255,255,0) 70%);
+        opacity: .55; pointer-events: none; transform: rotate(25deg);
+    }
+    .loan-search-bar .search-inner { display: flex; align-items: stretch; gap: .75rem; }
+    .loan-search-bar .search-input-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
+    .loan-search-bar .search-input-wrapper i { position: absolute; left: 14px; font-size: 1.05rem; color: #5f6f89; transition: color .25s; }
+    #loanSearchInput {
+        padding-left: 42px; height: 46px; border-radius: .85rem; border: 1px solid #cfd8e3; background: #ffffff;
+        font-size: .95rem; transition: border-color .25s, box-shadow .25s, background .25s;
+    }
+    #loanSearchInput:focus { border-color: #5995ff; box-shadow: 0 0 0 .18rem rgba(13,110,253,.15); background: #fbfdff; }
+    #loanSearchInput::placeholder { color: #9aa8bc; font-style: italic; opacity: .85; }
+    #btnClearLoanSearch {
+        height: 46px; border-radius: .85rem; font-weight: 500;
+        background: linear-gradient(90deg,#eef3ff,#e2ecff); border: 1px solid #c7d6eb; color: #526179; transition: all .25s;
+    }
+    #btnClearLoanSearch:hover { background: linear-gradient(90deg,#e3edff,#d8e7ff); color: #0d6efd; border-color: #94b5e6; box-shadow: 0 3px 10px rgba(13,110,253,.15); }
+    .loan-search-bar .search-hints {
+        margin-top: .6rem; font-size: .75rem; letter-spacing: .5px; text-transform: uppercase; color: #6b7b90;
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .loan-search-bar .search-hints .pill {
+        background: linear-gradient(135deg, #fd7e14, #ff6a00); color: #fff; padding: .25rem .55rem; border-radius: .65rem;
+        font-size: .65rem; font-weight: 600; box-shadow: 0 2px 6px rgba(13,110,253,.25); letter-spacing: .5px;
+    }
+    .loan-search-bar.focused { border-color: #b4c9ef; box-shadow: 0 6px 22px rgba(13,110,253,.14); }
+
+    /* --- Print receipt styles --- */
+    .receipt-card {
+        width: 760px;
+        max-width: 100%;
+        margin: 0 auto;
+        background: linear-gradient(145deg,#ffffff,#f7f9ff);
+        border: 1px solid #d9e4ef;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,.08);
+        overflow: hidden;
+    }
+    .receipt-header {
+        background: linear-gradient(90deg,#0d6efd,#4f46e5);
+        color:#fff;
+        padding: 1rem 1.25rem;
+        display:flex; align-items:center; justify-content:space-between;
+    }
+    .receipt-header .title { font-weight:700; letter-spacing:.3px; display:flex; align-items:center; gap:.5rem; }
+    .receipt-header .title:before { content:"🧾"; }
+    .receipt-body { padding: 1rem 1.25rem; }
+    .receipt-grid { display:grid; grid-template-columns: 1fr 1fr; gap:.75rem 1.25rem; }
+    .receipt-item { font-size:.95rem; }
+    .receipt-item .label { color:#6b7280; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.4px; }
+    .receipt-item .value { color:#111827; }
+    .receipt-footer {
+        padding: .85rem 1.25rem;
+        background: #f8fbff;
+        border-top: 1px dashed #d9e4ef;
+        display:flex; align-items:center; justify-content:space-between;
+        font-size:.9rem; color:#4b5563;
+    }
+    .badge-soft {
+        background: #eef2ff;
+        color: #3730a3;
+        padding: .15rem .5rem;
+        border-radius: .5rem;
+        border: 1px solid #c7d2fe;
+        font-weight:600;
+        font-size:.75rem;
+    }
+
+
+    /* === BẮT ĐẦU: CSS MỚI CHO PHIẾU IN A4 === */
+    /* (Xóa CSS .receipt-card cũ) */
+
+    #printLoanModal .modal-dialog {
+        max-width: 900px; /* Rộng hơn (gần A4) */
+    }
+
+    #receiptPreviewArea {
+        padding: 2rem;
+        background-color: #e9ecef; /* Nền xám cho khu vực xem trước */
+    }
+
+    .a4-receipt {
+        background: #fff;
+        width: 210mm; /* Chiều rộng A4 (nhưng sẽ bị co lại bởi modal) */
+        max-width: 100%;
+        min-height: 297mm; /* Chiều cao A4 */
+        padding: 1.5rem 2rem;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 5px 15px rgba(0,0,0,.1);
+        margin: 0 auto; /* Căn giữa */
+        font-family: 'Times New Roman', Times, serif; /* Font kiểu A4 */
+        color: #000;
+    }
+
+    .a4-header {
+        text-align: center;
+        border-bottom: 2px solid #000;
+        padding-bottom: 1rem;
+        margin-bottom: 2rem;
+    }
+
+        .a4-header h2 {
+            font-weight: 700;
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        .a4-header p {
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+    .a4-body h3 {
+        font-weight: 600;
+        border-bottom: 1px dashed #999;
+        padding-bottom: 0.5rem;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+
+    .a4-book-details {
+        display: flex;
+        gap: 1.5rem;
+        align-items: flex-start;
+    }
+
+        .a4-book-details img {
+            width: 150px;
+            height: 220px;
+            object-fit: cover;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+    .a4-info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem 1.5rem;
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+        .a4-info-grid .label {
+            font-weight: 600;
+            color: #333;
+        }
+
+    .a4-footer {
+        margin-top: 4rem;
+        display: flex;
+        justify-content: space-around;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+        .a4-footer .signature {
+            padding-top: 4rem; /* Để chừa chỗ ký tên */
+            border-top: 1px dotted #777;
+        }
+
+
+
+
+
+    @@media print {
+        body * {
+            visibility: hidden !important;
+        }
+        #printArea, #printArea * {
+            visibility: visible !important;
+        }
+        #printArea {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none;
+            box-shadow: none;
+            display: block !important; /* QUAN TRỌNG: đảm bảo hiển thị khi in */
+        }
+        .modal, .modal-backdrop {
+            display: none !important;
+        }
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold">@ViewData["Title"]</h1>
+    <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createLoanModal">
+        <i class="bi bi-plus-circle-fill me-1"></i> Tạo Phiếu mượn mới
+    </button>
+</div>
+
+<!-- Redesigned Search Bar -->
+<div class="loan-search-bar mb-4" id="loanSearchBarWrapper">
+    <div class="search-inner">
+        <div class="search-input-wrapper">
+            <i class="bi bi-search"></i>
+            <input id="loanSearchInput"
+                   type="text"
+                   class="form-control"
+                   placeholder="Nhập mã, tên sách hoặc người mượn để lọc..."
+                   aria-label="Tìm phiếu">
+        </div>
+        <button id="btnClearLoanSearch" type="button">
+            <i class="bi bi-x-circle me-1"></i> Xóa
+        </button>
+    </div>
+    <div class="search-hints">
+        <span class="pill">Mã</span>
+        <span class="pill">Sách</span>
+        <span class="pill">Người mượn</span>
+        <span>Tìm kiếm chỉ áp dụng tab hiện tại.</span>
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { /* ... */ }
+@if (TempData["Error"] != null) { /* ... */ }
+@if (TempData["Warning"] != null) { /* ... */ }
+
+<ul class="nav nav-tabs" id="loanTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="active-loans-tab" data-bs-toggle="tab" data-bs-target="#active-loans" type="button" role="tab" aria-controls="active-loans" aria-selected="true">
+            Phiếu đang mượn (@Model.Count(l => l.Status != LoanStatus.Returned))
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="returned-loans-tab" data-bs-toggle="tab" data-bs-target="#returned-loans" type="button" role="tab" aria-controls="returned-loans" aria-selected="false">
+            Phiếu đã trả (@Model.Count(l => l.Status == LoanStatus.Returned))
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="loanTabContent">
+    <div class="tab-pane fade show active" id="active-loans" role="tabpanel" aria-labelledby="active-loans-tab">
+        <div class="card shadow-sm admin-table-card" style="border-top-left-radius: 0;">
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Mã phiếu mượn</th>
+                            <th>Tên sách</th>
+                            <th>Người mượn</th>
+                            <th>Hạn trả</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end pe-4">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loan in Model.Where(l => l.Status != LoanStatus.Returned).OrderBy(l => l.DueDate))
+                        {
+                            var overdueDays = (DateTime.Now.Date - loan.DueDate.Date).TotalDays;
+                            if (overdueDays < 0) overdueDays = 0;
+                            var overdueFine = (int)overdueDays * 5000;
+
+                            // Chuẩn bị dữ liệu sách
+                            var book = loan.Book;
+                            var imagePath = book?.ImagePath;
+                            var coverUrl = !string.IsNullOrWhiteSpace(imagePath)
+                                ? Url.Content(imagePath)
+                                : "https://via.placeholder.com/150x220.png?text=No+Cover";
+                            var isbn = book?.Isbn ?? "N/A";
+                            var author =
+                            (book?.Authors != null && book.Authors.Any()
+                            ? string.Join(", ", book.Authors.Select(a => a.Name))
+                            : "");
+
+                            <tr data-loan-id="@loan.Id"
+                                data-book="@book?.Title"
+                                data-user="@loan.ApplicationUser.UserName"
+                                data-due-display="@loan.DueDate.ToShortDateString()"
+                                data-due-iso="@loan.DueDate.ToString("yyyy-MM-dd")"
+                                data-status="@loan.Status"
+                                data-is-renewed="@(loan.IsRenewed)"
+                                data-book-image-url="@coverUrl"
+                                data-book-isbn="@isbn"
+                                data-book-author="@author"
+                                data-loan-date="@loan.LoanDate.ToShortDateString()">
+                                <td class="ps-4 text-monospace">@loan.Id</td>
+                                <td>@book?.Title</td>
+                                <td>@loan.ApplicationUser.UserName</td>
+                                <td>@loan.DueDate.ToShortDateString()</td>
+                                <td>
+                                    @if (loan.Status == LoanStatus.Overdue)
+                                    {
+                                        <span class="badge bg-danger">Quá hạn (@overdueDays ngày)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">Đang mượn</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3">
+                                    <button type="button"
+                                            class="btn btn-success btn-sm btn-return-book"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#returnLoanModal"
+                                            data-loan-id="@loan.Id"
+                                            data-book-title="@book?.Title"
+                                            data-is-overdue="@(loan.Status == LoanStatus.Overdue)"
+                                            data-overdue-days="@overdueDays"
+                                            data-overdue-fine="@overdueFine">
+                                        Đánh dấu đã trả
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm btn-open-renew"
+                                            data-loan-id="@loan.Id"
+                                            data-current-due="@loan.DueDate.ToString("yyyy-MM-dd")"
+                                            @(loan.IsRenewed || loan.Status == LoanStatus.Overdue ? "disabled" : "")>
+                                        @(loan.IsRenewed ? "Đã gia hạn" : "Gia hạn")
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm btn-print-loan"
+                                            data-loan-id="@loan.Id">
+                                        <i class="bi bi-printer me-1"></i> In phiếu
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm btn-delete-loan ms-1"
+                                            title="Xóa phiếu (trả sách về kho +1)"
+                                            data-loan-id="@loan.Id"
+                                            data-book-title="@book?.Title">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        <tr class="no-results d-none">
+                            <td class="ps-4 text-muted" colspan="6">Không có kết quả phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="returned-loans" role="tabpanel" aria-labelledby="returned-loans-tab">
+        <div class="card shadow-sm admin-table-card" style="border-top-left-radius: 0;">
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Mã phiếu mượn</th>
+                            <th>Tên sách</th>
+                            <th>Người mượn</th>
+                            <th>Ngày trả</th>
+                            <th>Tiền phạt</th>
+                            <th class="text-center">Hoàn tất</th>
+                            <th class="pe-4">Lý do</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loan in Model.Where(l => l.Status == LoanStatus.Returned).OrderByDescending(l => l.ReturnDate))
+                        {
+                            <tr data-loan-id="@loan.Id"
+                                data-book="@loan.Book.Title"
+                                data-user="@loan.ApplicationUser.UserName">
+                                <td class="ps-4 text-monospace">@loan.Id</td>
+                                <td>@loan.Book.Title</td>
+                                <td>@loan.ApplicationUser.UserName</td>
+                                <td>@loan.ReturnDate?.ToShortDateString()</td>
+                                <td>
+                                    @if (loan.FineAmount > 0)
+                                    {
+                                        <span class="text-danger fw-bold">@loan.FineAmount.ToString("N0") VNĐ</span>
+                                    }
+                                    else
+                                    {
+                                        <span>0 VNĐ</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (loan.FineAmount == 0)
+                                    {
+                                        <span class="text-success" title="Hoàn tất (không phạt)">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger" title="Có phạt">
+                                            <i class="bi bi-x-circle"></i>
+                                        </span>
+                                    }
+                                </td>
+                                <td class="pe-4 @(loan.FineAmount > 0 ? "text-danger" : "text-muted")">
+                                    @loan.Reason
+                                </td>
+                            </tr>
+                        }
+                        <tr class="no-results d-none">
+                            <td class="ps-4 text-muted" colspan="7">Không có kết quả phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createLoanModal" tabindex="-1" aria-labelledby="createLoanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="createLoanForm" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createLoanModalLabel">Tạo Phiếu mượn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="loanErrorSummary" class="alert alert-danger d-none" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="userSelect" class="form-label">Người mượn</label>
+                            <select id="userSelect" name="UserId" class="form-select" style="width:100%"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="bookSelect" class="form-label">Sách</label>
+                            <select id="bookSelect" name="BookId" class="form-select" style="width:100%"></select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="dueDate" class="form-label">Hạn trả</label>
+                            <input id="dueDate" name="DueDate" type="date" class="form-control" value="@defaultDueDate" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="loanFee" class="form-label">Phí mượn (VNĐ)</label>
+                            <input id="loanFee" name="LoanFee" type="number" class="form-control" value="0" min="0" />
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <div id="bookInfoPreview" class="book-preview-card" style="display:none;">
+                        <img id="bookInfoImage" class="book-preview-img" src="" alt="Bìa sách" />
+                        <div class="book-preview-details">
+                            <div id="bookInfoTitle" class="book-preview-title"></div>
+                            <p id="bookInfoAuthor" class="book-preview-info mb-1"></p>
+                            <p class="book-preview-info mb-1">ISBN: <span id="bookInfoIsbn"></span></p>
+                            <p class="book-preview-info mb-0">Giá: <span id="bookInfoPrice"></span></p>
+                        </div>
+                    </div>
+                    <div id="bookInfoPlaceholder" class="text-muted">
+                        Chọn sách để xem thông tin nhanh.
+                    </div>
+
+                    <!-- Red out-of-stock message under the form -->
+                    <div id="outOfStockMsg" class="text-danger mt-2 d-none">sách đã được mượn hết</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnCreateLoan" disabled>Tạo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Return modal -->
+<div class="modal fade" id="returnLoanModal" tabindex="-1" aria-labelledby="returnLoanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="returnLoanForm" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="returnLoanModalLabel">Xác nhận trả sách</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Xác nhận trả cuốn sách: <strong id="returnBookTitle"></strong>?</p>
+
+                    <input type="hidden" id="returnLoanId" name="LoanId" />
+                    <input type="hidden" id="returnApplyFine" name="ApplyFine" value="false" />
+                    <input type="hidden" id="returnIsLost" name="IsLost" value="false" />
+                    <div id="returnErrorSummary" class="alert alert-danger d-none mt-3" role="alert"></div>
+
+                    <div id="fineDetailsGroup">
+                        <p class="fw-bold">Chọn lý do hoặc nhập chi tiết:</p>
+
+                        <div class="form-check fine-option">
+                            <input class="form-check-input" type="radio" name="fineType" id="fineNone" value="none" checked>
+                            <label class="form-check-label" for="fineNone">
+                                <strong>Không phạt</strong> (Trả đúng hạn)
+                            </label>
+                        </div>
+                        <div class="form-check fine-option">
+                            <input class="form-check-input" type="radio" name="fineType" id="fineOverdue" value="overdue">
+                            <label class="form-check-label" for="fineOverdue">
+                                <strong>Trả muộn</strong> (Tự động tính)
+                            </label>
+                        </div>
+                        <div class="form-check fine-option">
+                            <input class="form-check-input" type="radio" name="fineType" id="fineDamaged" value="damaged" data-fee="300000" data-reason="Rách/Hỏng sách">
+                            <label class="form-check-label" for="fineDamaged">
+                                <strong>Rách/Hỏng sách:</strong> 300.000 VNĐ
+                            </label>
+                        </div>
+                        <div class="form-check fine-option">
+                            <input class="form-check-input" type="radio" name="fineType" id="fineLost" value="lost" data-fee="1000000" data-reason="Làm mất sách">
+                            <label class="form-check-label" for="fineLost">
+                                <strong>Mất sách:</strong> 1.000.000 VNĐ
+                            </label>
+                        </div>
+                        <div class="form-check fine-option">
+                            <input class="form-check-input" type="radio" name="fineType" id="fineOther" value="other" data-fee="0" data-reason="">
+                            <label class="form-check-label" for="fineOther">
+                                <strong>Lý do khác</strong> (Nhập tay)
+                            </label>
+                        </div>
+
+                        <div class="mb-3 mt-3" id="reasonInputGroup">
+                            <label for="returnReason" class="form-label">Lý do chi tiết (bắt buộc nếu phạt):</label>
+                            <textarea class="form-control" id="returnReason" name="Reason" rows="3" placeholder="Ví dụ: Sách trả muộn 5 ngày..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="returnFineAmount" class="form-label">Tổng tiền phạt (VNĐ):</label>
+                            <input type="number" class="form-control" id="returnFineAmount" name="FineAmount" value="0" min="0" required>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitReturn">Lưu & Hoàn tất</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Renew modal (new) -->
+<div class="modal fade" id="renewLoanModal" tabindex="-1" aria-labelledby="renewLoanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title" id="renewLoanModalLabel">Gia hạn phiếu mượn</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="renewLoanId" />
+                <div class="mb-3">
+                    <label class="form-label">Hạn trả hiện tại</label>
+                    <input type="text" id="renewCurrentDueDisplay" class="form-control" readonly>
+                </div>
+                <div class="mb-1">
+                    <label for="renewNewDueDate" class="form-label">Chọn hạn trả mới</label>
+                    <input type="date" id="renewNewDueDate" class="form-control" required>
+                </div>
+                <small class="text-muted">Ngày mới nên >= hạn trả hiện tại.</small>
+                <div id="renewError" class="alert alert-danger d-none mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button class="btn btn-primary" id="btnConfirmRenew">
+                    <i class="bi bi-save me-1"></i> Lưu gia hạn
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print receipt modal -->
+<div class="modal fade" id="printLoanModal" tabindex="-1" aria-labelledby="printLoanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="printLoanModalLabel">Xem trước phiếu in</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="receiptPreviewArea"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-primary" id="btnDoPrint"><i class="bi bi-printer me-1"></i> In</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden print area -->
+<div id="printArea" class="d-none"></div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        var antiForgeryToken = "@token";
+        $(function () {
+            const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 1800, timerProgressBar: true });
+
+            // --- Search ---
+            const $searchInput = $('#loanSearchInput');
+            const $clearBtn = $('#btnClearLoanSearch');
+            const $wrapper = $('#loanSearchBarWrapper');
+
+            function normalize(v) {
+                return (v || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            }
+            function rowMatches($tr, qNorm) {
+                if (!qNorm) return true;
+                const loanId = normalize($tr.data('loan-id'));
+                const book = normalize($tr.data('book'));
+                const user = normalize($tr.data('user'));
+                return loanId.includes(qNorm) || book.includes(qNorm) || user.includes(qNorm);
+            }
+            function filterActiveTabRows() {
+                const qNorm = normalize($searchInput.val());
+                const $activePane = $('#loanTabContent .tab-pane.active');
+                const $tbody = $activePane.find('tbody');
+                const $rows = $tbody.find('tr').not('.no-results');
+                let shown = 0;
+                $rows.each(function () {
+                    const $tr = $(this);
+                    const match = rowMatches($tr, qNorm);
+                    $tr.toggle(match);
+                    if (match) shown++;
+                });
+                $tbody.find('tr.no-results').toggleClass('d-none', shown > 0);
+            }
+            $searchInput.on('input', filterActiveTabRows)
+                        .on('focus', () => $wrapper.addClass('focused'))
+                        .on('blur', () => $wrapper.removeClass('focused'));
+            $clearBtn.on('click', function () { $searchInput.val(''); filterActiveTabRows(); $searchInput.focus(); });
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', filterActiveTabRows);
+            filterActiveTabRows();
+
+            // --- Renew flow ---
+            const renewModalEl = document.getElementById('renewLoanModal');
+            const renewModal = renewModalEl ? new bootstrap.Modal(renewModalEl) : null;
+            const renewLoanIdInput = document.getElementById('renewLoanId');
+            const renewCurrentDueDisplay = document.getElementById('renewCurrentDueDisplay');
+            const renewNewDueDate = document.getElementById('renewNewDueDate');
+            const renewError = document.getElementById('renewError');
+
+            $(document).on('click', '.btn-open-renew', function () {
+                if (!renewModal) return;
+                const loanId = $(this).data('loan-id');
+                const currentDue = $(this).data('current-due'); // yyyy-MM-dd
+
+                renewLoanIdInput.value = loanId;
+                renewCurrentDueDisplay.value = new Date(currentDue).toLocaleDateString('vi-VN');
+                renewNewDueDate.value = currentDue;
+                renewNewDueDate.min = currentDue;
+                renewError.classList.add('d-none');
+                renewError.textContent = '';
+
+                renewModal.show();
+            });
+
+            $('#btnConfirmRenew').on('click', async function () {
+                const loanId = renewLoanIdInput.value;
+                const newDue = renewNewDueDate.value; // yyyy-MM-dd
+                const min = renewNewDueDate.min;
+
+                renewError.classList.add('d-none');
+                renewError.textContent = '';
+
+                if (!newDue) {
+                    renewError.textContent = 'Vui lòng chọn hạn trả mới.';
+                    renewError.classList.remove('d-none');
+                    return;
+                }
+                if (newDue < min) {
+                    renewError.textContent = 'Hạn trả mới phải lớn hơn hoặc bằng hạn trả hiện tại.';
+                    renewError.classList.remove('d-none');
+                    return;
+                }
+
+                try {
+                    const response = await fetch("@Url.Action("Renew", "Loan")", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'RequestVerificationToken': antiForgeryToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: new URLSearchParams({ loanId: loanId, newDueDate: newDue })
+                    });
+                    const result = await response.json();
+                    if (response.ok && result.success) {
+                        renewModal.hide();
+                        Toast.fire({ icon: 'success', title: result.message || 'Đã gia hạn thành công' })
+                            .then(() => location.reload());
+                    } else {
+                        renewError.textContent = result.message || 'Không thể gia hạn. Vui lòng thử lại.';
+                        renewError.classList.remove('d-none');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    renewError.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+                    renewError.classList.remove('d-none');
+                }
+            });
+
+            // --- Create loan ---
+            const createLoanModalEl = document.getElementById('createLoanModal');
+            if (createLoanModalEl) {
+                const createLoanForm = document.getElementById('createLoanForm');
+                if (createLoanForm) {
+                    const errorSummary = document.getElementById('loanErrorSummary');
+                    const bookInfoPreview = document.getElementById('bookInfoPreview');
+                    const bookInfoPlaceholder = document.getElementById('bookInfoPlaceholder');
+                    const outOfStockMsg = document.getElementById('outOfStockMsg');
+                    const btnCreateLoan = document.getElementById('btnCreateLoan');
+                    let selectedBookOutOfStock = false;
+
+                    function updateCreateButtonState() {
+                        const hasUser = !!$('#userSelect').val();
+                        const hasBook = !!$('#bookSelect').val();
+                        const canCreate = hasUser && hasBook && !selectedBookOutOfStock;
+                        btnCreateLoan.disabled = !canCreate;
+                    }
+
+                    if ($('#userSelect').length) {
+                        $('#userSelect').select2({
+                            dropdownParent: $('#createLoanModal'),
+                            placeholder: "Gõ email hoặc tên user...",
+                            minimumInputLength: 2,
+                            ajax: {
+                                url: "@Url.Action("SearchUsers", "Loan")",
+                                dataType: 'json',
+                                delay: 250,
+                                data: function (params) { return { term: params.term }; },
+                                processResults: function (data) { return { results: data }; }
+                            }
+                        }).on('change', updateCreateButtonState);
+                    }
+
+                    if ($('#bookSelect').length) {
+                        $('#bookSelect').select2({
+                            dropdownParent: $('#createLoanModal'),
+                            placeholder: "Gõ tên sách...",
+                            minimumInputLength: 2,
+                            ajax: {
+                                url: "@Url.Action("SearchBooks", "Loan")",
+                                dataType: 'json',
+                                delay: 250,
+                                data: function (params) { return { term: params.term }; },
+                                processResults: function (data) { return { results: data }; }
+                            }
+                        }).on('change', updateCreateButtonState);
+
+                        $('#bookSelect').on('select2:select', async function (e) {
+                            const bookId = e.params.data.id;
+                            if (!bookId) {
+                                selectedBookOutOfStock = false;
+                                outOfStockMsg.classList.add('d-none');
+                                updateCreateButtonState();
+                                return;
+                            }
+
+                            try {
+                                const response = await fetch(`/api/Books/${bookId}`);
+                                if (!response.ok) throw new Error('Không tìm thấy sách hoặc lỗi server');
+
+                                const book = await response.json();
+
+                                const authors = (book.authors?.length ? book.authors.map(a => a.name).join(', ') : 'N/A');
+                                const price = book.price ? book.price.toLocaleString('vi-VN') + ' VNĐ' : 'N/A';
+                                const imageUrl = book.imagePath || 'https://via.placeholder.com/80x110.png?text=Book';
+
+                                $('#bookInfoTitle').text(book.title || '');
+                                $('#bookInfoAuthor').text(authors);
+                                $('#bookInfoIsbn').text(book.isbn || 'N/A');
+                                $('#bookInfoPrice').text(price);
+                                $('#bookInfoImage').attr('src', imageUrl);
+                                $('#loanFee').val(book.price || 0);
+
+                                if (bookInfoPreview) bookInfoPreview.style.display = 'flex';
+                                if (bookInfoPlaceholder) bookInfoPlaceholder.style.display = 'none';
+
+                                const stock = (book.stockQuantity ?? book.StockQuantity ?? 0);
+                                selectedBookOutOfStock = stock <= 0;
+                                if (selectedBookOutOfStock) outOfStockMsg.classList.remove('d-none'); else outOfStockMsg.classList.add('d-none');
+                                updateCreateButtonState();
+                            } catch (err) {
+                                console.error("Lỗi fetch book details:", err);
+                                if (errorSummary) {
+                                    errorSummary.textContent = err.message || 'Lỗi kết nối. Không thể lấy thông tin sách.';
+                                    errorSummary.classList.remove('d-none');
+                                }
+                                if (bookInfoPreview) bookInfoPreview.style.display = 'none';
+                                if (bookInfoPlaceholder) bookInfoPlaceholder.style.display = 'block';
+                                selectedBookOutOfStock = false;
+                                outOfStockMsg.classList.add('d-none');
+                                updateCreateButtonState();
+                            }
+                        });
+
+                        $('#bookSelect').on('select2:unselect', function () {
+                            if (bookInfoPreview) bookInfoPreview.style.display = 'none';
+                            if (bookInfoPlaceholder) bookInfoPlaceholder.style.display = 'block';
+                            $('#loanFee').val(0);
+                            selectedBookOutOfStock = false;
+                            outOfStockMsg.classList.add('d-none');
+                            updateCreateButtonState();
+                        });
+                    }
+
+                    // Submit create
+                    createLoanForm.addEventListener('submit', async function (e) {
+                        e.preventDefault();
+                        if (errorSummary) errorSummary.classList.add('d-none');
+
+                        const formData = new FormData(createLoanForm);
+                        const bodyParams = new URLSearchParams(formData);
+
+                        try {
+                            const response = await fetch("@Url.Action("Create", "Loan")", {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/x-www-form-urlencoded',
+                                    'RequestVerificationToken': antiForgeryToken
+                                },
+                                body: bodyParams
+                            });
+
+                            const result = await response.json();
+
+                            if (response.ok && result.success) {
+                                const modalInstance = bootstrap.Modal.getInstance(createLoanModalEl) || new bootstrap.Modal(createLoanModalEl);
+                                modalInstance.hide();
+                                Toast.fire({ icon: 'success', title: result.message || 'Tạo phiếu mượn thành công' })
+                                    .then(() => location.reload());
+                            } else {
+                                if (errorSummary) {
+                                    errorSummary.textContent = result.message || 'Lỗi server';
+                                    errorSummary.classList.remove('d-none');
+                                }
+                                Swal.fire('Lỗi', result.message || 'Không thể tạo phiếu mượn.', 'error');
+                            }
+                        } catch (err) {
+                            console.error(err);
+                            if (errorSummary) {
+                                errorSummary.textContent = 'Lỗi kết nối, vui lòng thử lại.';
+                                errorSummary.classList.remove('d-none');
+                            }
+                            Swal.fire('Lỗi', 'Lỗi kết nối, vui lòng thử lại.', 'error');
+                        }
+                    });
+                }
+            }
+
+            // --- Return flow ---
+            const returnLoanModalEl = document.getElementById('returnLoanModal');
+            if (returnLoanModalEl) {
+                const returnLoanForm = document.getElementById('returnLoanForm');
+                const returnBookTitle = document.getElementById('returnBookTitle');
+                const returnLoanIdInput = document.getElementById('returnLoanId');
+                const returnApplyFineInput = document.getElementById('returnApplyFine');
+                const returnIsLostInput = document.getElementById('returnIsLost');
+                const returnReasonInput = document.getElementById('returnReason');
+                const returnFineAmountInput = document.getElementById('returnFineAmount');
+                const returnErrorSummary = document.getElementById('returnErrorSummary');
+
+                let currentOverdueFine = 0;
+                let currentOverdueDays = 0;
+
+                returnLoanModalEl.addEventListener('show.bs.modal', function (event) {
+                    const button = event.relatedTarget;
+                    const loanId = button?.dataset?.loanId || '';
+                    const bookTitle = button?.dataset?.bookTitle || '';
+                    const isOverdue = (button?.dataset?.isOverdue || 'False') === 'True';
+                    currentOverdueDays = parseInt(button?.dataset?.overdueDays || '0');
+                    currentOverdueFine = parseInt(button?.dataset?.overdueFine || '0');
+
+                    returnLoanForm.reset();
+                    returnErrorSummary.classList.add('d-none');
+                    returnApplyFineInput.value = 'false';
+                    returnIsLostInput.value = 'false';
+                    returnReasonInput.required = false;
+
+                    returnBookTitle.textContent = bookTitle;
+                    returnLoanIdInput.value = loanId;
+
+                    if (isOverdue) {
+                        $('#fineOverdue').prop('checked', true).trigger('change');
+                    } else {
+                        $('#fineNone').prop('checked', true).trigger('change');
+                    }
+                });
+
+                $('input[name="fineType"]').on('change', function () {
+                    const selectedValue = $(this).val();
+
+                    returnReasonInput.readOnly = true;
+                    returnFineAmountInput.readOnly = true;
+                    returnApplyFineInput.value = 'true';
+                    returnIsLostInput.value = 'false';
+                    returnReasonInput.required = true;
+
+                    if (selectedValue === 'none') {
+                        returnFineAmountInput.value = 0;
+                        returnReasonInput.value = "Đúng hạn";
+                        returnApplyFineInput.value = 'false';
+                        returnIsLostInput.value = 'false';
+                        returnReasonInput.required = false;
+                    } else if (selectedValue === 'overdue') {
+                        returnFineAmountInput.value = currentOverdueFine;
+                        returnReasonInput.value = `Trả sách muộn ${currentOverdueDays} ngày.`;
+                    } else if (selectedValue === 'damaged' || selectedValue === 'lost') {
+                        const fee = $(this).data('fee');
+                        const reason = $(this).data('reason');
+                        returnFineAmountInput.value = fee;
+                        returnReasonInput.value = reason;
+                        returnIsLostInput.value = (selectedValue === 'lost') ? 'true' : 'false';
+                    } else if (selectedValue === 'other') {
+                        returnFineAmountInput.value = 0;
+                        returnReasonInput.value = "";
+                        returnFineAmountInput.readOnly = false;
+                        returnReasonInput.readOnly = false;
+                        returnIsLostInput.value = 'false';
+                        returnReasonInput.focus();
+                    }
+                });
+
+                if (returnLoanForm) {
+                    returnLoanForm.addEventListener('submit', async function (e) {
+                        e.preventDefault();
+                        returnErrorSummary.classList.add('d-none');
+
+                        const applyFine = returnApplyFineInput.value === 'true';
+
+                        if (applyFine && !returnReasonInput.value.trim()) {
+                            returnErrorSummary.textContent = "Vui lòng nhập lý do chi tiết.";
+                            returnErrorSummary.classList.remove('d-none');
+                            Swal.fire('Thiếu thông tin', 'Vui lòng nhập lý do chi tiết.', 'warning');
+                            return;
+                        }
+                        if (applyFine && Number(returnFineAmountInput.value) < 0) {
+                            returnErrorSummary.textContent = "Tiền phạt không được là số âm.";
+                            returnErrorSummary.classList.remove('d-none');
+                            Swal.fire('Lỗi', 'Tiền phạt không được là số âm.', 'error');
+                            return;
+                        }
+
+                        const formData = new FormData(returnLoanForm);
+                        const bodyParams = new URLSearchParams(formData);
+
+                        try {
+                            const response = await fetch("@Url.Action("ReturnBook", "Loan")", {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/x-www-form-urlencoded',
+                                    'RequestVerificationToken': antiForgeryToken
+                                },
+                                body: bodyParams
+                            });
+
+                            const result = await response.json();
+                            if (response.ok && result.success) {
+                                const modalInstance = bootstrap.Modal.getInstance(returnLoanModalEl) || new bootstrap.Modal(returnLoanModalEl);
+                                modalInstance.hide();
+                                Toast.fire({ icon: 'success', title: result.message || 'Đã lưu trả sách' })
+                                    .then(() => location.reload());
+                            } else {
+                                returnErrorSummary.textContent = result.message || 'Lỗi server';
+                                returnErrorSummary.classList.remove('d-none');
+                                Swal.fire('Lỗi', result.message || 'Không thể lưu trả sách.', 'error');
+                            }
+                        } catch (err) {
+                            console.error(err);
+                            returnErrorSummary.textContent = 'Lỗi kết nối, vui lòng thử lại.';
+                            returnErrorSummary.classList.remove('d-none');
+                            Swal.fire('Lỗi', 'Lỗi kết nối, vui lòng thử lại.', 'error');
+                        }
+                    });
+                }
+            }
+
+            // --- Print (single instance) ---
+            const printModalEl = document.getElementById('printLoanModal');
+            const printModal = printModalEl ? new bootstrap.Modal(printModalEl) : null;
+            const $preview = $('#receiptPreviewArea');
+            const $printArea = $('#printArea');
+
+            function buildReceiptHtml(data) {
+                const statusHtml = data.status === 'Overdue'
+                    ? '<span style="color:#dc3545;font-weight:700;">Quá hạn</span>'
+                    : '<span style="color:#0d6efd;font-weight:700;">Đang mượn</span>';
+
+                return `
+                    <div class="a4-receipt">
+                        <div class="a4-header">
+                            <h2>PHIẾU MƯỢN SÁCH</h2>
+                            <p>Thư viện Đại học</p>
+                        </div>
+                        <div class="a4-body">
+                            <h3>I. Thông tin Sách</h3>
+                            <div class="a4-book-details">
+                                <img src="${data.bookImageUrl}" alt="Bìa sách" />
+                                <div class="a4-info-grid" style="width:100%;">
+                                    <div class="receipt-item" style="grid-column:1/-1;">
+                                        <div class="label">Tên sách:</div>
+                                        <div class="value" style="font-size:1.3rem;font-weight:600;">${data.book}</div>
+                                    </div>
+                                    <div class="receipt-item">
+                                        <div class="label">Tác giả:</div>
+                                        <div class="value">${data.author || 'N/A'}</div>
+                                    </div>
+                                    <div class="receipt-item">
+                                        <div class="label">ISBN:</div>
+                                        <div class="value">${data.isbn || 'N/A'}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <h3>II. Thông tin Mượn</h3>
+                            <div class="a4-info-grid">
+                                <div class="receipt-item">
+                                    <div class="label">Người mượn:</div>
+                                    <div class="value">${data.user}</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <div class="label">Mã phiếu:</div>
+                                    <div class="value">${data.code}</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <div class="label">Ngày mượn:</div>
+                                    <div class="value">${data.loanDate}</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <div class="label">Hạn trả:</div>
+                                    <div class="value" style="font-size:1.15rem;font-weight:700;">${data.dueDisplay}</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <div class="label">Trạng thái:</div>
+                                    <div class="value">${statusHtml}</div>
+                                </div>
+                                <div class="receipt-item">
+                                    <div class="label">Ghi chú:</div>
+                                    <div class="value">${data.isRenewed ? 'Đã gia hạn 1 lần' : 'Chưa gia hạn'}</div>
+                                </div>
+                            </div>
+                            <div class="a4-footer">
+                                <div>
+                                    <p>Người mượn</p>
+                                    <p class="signature">(Ký và ghi rõ họ tên)</p>
+                                </div>
+                                <div>
+                                    <p>Thủ thư</p>
+                                    <p class="signature">(Ký và ghi rõ họ tên)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            $(document).on('click', '.btn-print-loan', function () {
+                if (!printModal) return;
+                const $tr = $(this).closest('tr');
+
+                const data = {
+                    code: $tr.data('loan-id'),
+                    book: $tr.data('book'),
+                    user: $tr.data('user'),
+                    dueDisplay: $tr.data('due-display'),
+                    status: ($tr.data('status') || '').toString(),
+                    isRenewed: ($tr.data('is-renewed') || '').toString().toLowerCase() === 'true',
+                    bookImageUrl: $tr.data('book-image-url') || 'https://via.placeholder.com/150x220.png?text=No+Cover',
+                    isbn: $tr.data('book-isbn') || 'N/A',
+                    author: $tr.data('book-author') || 'N/A',
+                    loanDate: $tr.data('loan-date') || ''
+                };
+
+                const html = buildReceiptHtml(data);
+                $preview.html(html);
+                $printArea.html(html).removeClass('d-none');
+
+                printModal.show();
+            });
+
+            $('#btnDoPrint').on('click', function () {
+                window.print();
+            });
+
+            if (printModalEl) {
+                printModalEl.addEventListener('hidden.bs.modal', () => {
+                    $printArea.addClass('d-none').empty();
+                    $('.modal-backdrop').remove();
+                    document.body.classList.remove('modal-open');
+                });
+            }
+
+        });
+
+        // --- Delete loan (sai phiếu) ---
+        $(document).on('click', '.btn-delete-loan', async function () {
+            const $btn = $(this);
+            const $tr = $btn.closest('tr');
+            const loanId = $tr.data('loan-id');
+            const bookTitle = $tr.data('book') || $btn.data('book-title') || '';
+            const deleteUrl = '@Url.Action("DeleteLoan","Loan")' || '/Loan/DeleteLoan'; // fallback absolute
+
+            const result = await Swal.fire({
+                icon: 'warning',
+                title: 'Xóa phiếu mượn?',
+                html: `Bạn có chắc muốn xóa phiếu <b>#${loanId}</b>${bookTitle ? ` (sách: <i>${bookTitle}</i>)` : ''}?<br/>Sau khi xóa, số lượng sách sẽ quay về ban đầu`,
+                showCancelButton: true,
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy',
+                confirmButtonColor: '#dc3545'
+            });
+            if (!result.isConfirmed) return;
+
+            try {
+                $btn.prop('disabled', true);
+
+                const response = await fetch(deleteUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': antiForgeryToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: new URLSearchParams({ loanId })
+                });
+
+                if (response.redirected || response.status === 401 || response.status === 403) {
+                    await Swal.fire('Hết phiên', 'Phiên đăng nhập đã hết hạn hoặc không có quyền. Vui lòng đăng nhập lại.', 'warning');
+                    if (response.redirected) location.href = response.url;
+                    return;
+                }
+
+                const contentType = response.headers.get('content-type') || '';
+                const payload = contentType.includes('application/json')
+                    ? await response.json()
+                    : { success: false, message: (await response.text()) || 'Unexpected response.' };
+
+                if (response.ok && payload.success) {
+                    Swal.fire({ icon: 'success', title: payload.message || 'Phiếu đã xóa và sách đã +1', timer: 1500, showConfirmButton: false })
+                        .then(() => location.reload());
+                } else {
+                    Swal.fire('Lỗi', payload.message || `Không thể xóa phiếu. Mã lỗi: ${response.status}`, 'error');
+                }
+            } catch (e) {
+                console.error(e);
+                Swal.fire('Lỗi', 'Lỗi kết nối, vui lòng thử lại.', 'error');
+            } finally {
+                $btn.prop('disabled', false);
+            }
+        });
+    </script>
+}

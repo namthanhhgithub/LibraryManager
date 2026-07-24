@@ -1,0 +1,440 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using LibraryManager.Models
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Website thư viện</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LibraryManager.styles.css" asp-append-version="true" />
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white sticky-top shadow-sm">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Website thư viện</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between w-100">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Chính sách mượn trả</a>
+                    </li>
+                </ul>
+
+
+                @{
+                    var currentPage = ViewContext.RouteData.Values["Page"]?.ToString();
+                    // Kiểm tra xem có phải là 1 trong các trang Đăng nhập/Đăng ký không
+                    bool isAuthPage = (currentPage == "/Account/Login" || currentPage == "/Account/Register");
+                }
+                @if(!isAuthPage) 
+                {
+                    <div class="navbar-nav mx-auto" style="width: 40%;">
+                        <form asp-controller="Home" asp-action="Index" method="get" class="w-100">
+                            <div class="navbar-search-container">
+                                <i class="bi bi-search search-icon"></i>
+                                <input type="text"
+                                       class="form-control navbar-search-input"
+                                       placeholder="Tìm kiếm sách, tác giả..."
+                                       name="searchString"
+                                       value="@ViewData["CurrentSearch"]" />
+                                <button type="submit" class="navbar-search-button">
+                                    Tìm kiếm
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                }
+                else // NẾU ĐÚNG là trang Auth, để một khoảng trống để giữ layout
+                {
+                <div class="navbar-nav mx-auto" style="width: 40%;"></div>
+                }
+                <div>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+
+
+    <button class="btn btn-warning btn-lg rounded-circle shadow-lg chat-toggle-btn" id="ai-chat-toggle" title="AI Tìm Sách">
+        <i class="bi bi-robot"></i>
+    </button>
+
+    <button class="btn btn-primary btn-lg rounded-circle shadow-lg user-chat-toggle-btn" id="user-chat-toggle" title="Chat Cộng đồng">
+        <i class="bi bi-messenger"></i>
+        <span class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle" id="user-chat-mention-badge" style="display: none;">
+            <span class="visually-hidden">New messages</span>
+        </span>
+    </button>
+
+    <div class="chat-sidebar shadow-lg" id="ai-chat-sidebar">
+        <div class="chat-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">🤖 AI Thư Viện</h6>
+            <button class="btn-close" id="ai-chat-close" aria-label="Đóng"></button>
+        </div>
+        <div class="chat-body" id="ai-chat-messages">
+        </div>
+        <div class="chat-footer">
+            <input type="text" id="ai-chat-input" placeholder="Hỏi AI về môn học..." class="form-control">
+            <button class="btn btn-primary" id="ai-chat-send">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="user-chat-sidebar shadow-lg" id="user-chat-sidebar">
+        <div class="chat-header user-chat-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="bi bi-people-fill me-2"></i>Chat Cộng đồng</h6>
+            <button class="btn-close" id="user-chat-close" aria-label="Đóng"></button>
+        </div>
+        <div class="chat-body" id="user-chat-messages">
+        </div>
+        <div class="reply-context-box" id="user-chat-reply-context" style="display: none;">
+            <div class="reply-context-info">
+                <span class="reply-context-header">Đang trả lời <strong></strong></span>
+                <p class="reply-context-text"></p>
+            </div>
+            <button class="btn-close btn-sm" id="user-chat-cancel-reply"></button>
+        </div>
+        <div class="chat-footer">
+            <input type="text" id="user-chat-input" placeholder="Nhập tin nhắn..." class="form-control"
+                   disabled="disabled" title="Vui lòng đăng nhập để chat">
+            <button class="btn btn-primary" id="user-chat-send" disabled="disabled">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </div>
+    </div>
+
+    <audio id="ai-chat-sound" src="https://www.myinstants.com/media/sounds/facebook-chat-sound.mp3" preload="auto"></audio>
+    <audio id="user-chat-sound" src="https://www.myinstants.com/media/sounds/pindrop.mp3" preload="auto"></audio>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.min.js"></script>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // Lấy thông tin User từ Razor (an toàn)
+            const currentUserName = "@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "")";
+            const currentUserId = "@(User.Identity?.IsAuthenticated == true ? UserManager.GetUserId(User) : "")";
+            const isAuthenticated = "@(User.Identity?.IsAuthenticated == true ? "true" : "false")";
+
+            // === 1. LOGIC CHO AI CHATBOT (BOT TÌM SÁCH) ===
+            const aiChatToggle = document.getElementById('ai-chat-toggle');
+            const aiChatSidebar = document.getElementById('ai-chat-sidebar');
+            const aiChatClose = document.getElementById('ai-chat-close');
+            const aiChatInput = document.getElementById('ai-chat-input');
+            const aiChatSend = document.getElementById('ai-chat-send');
+            const aiChatMessages = document.getElementById('ai-chat-messages');
+            const aiChatSound = document.getElementById('ai-chat-sound');
+            const botAvatar = "https://cdn-icons-png.flaticon.com/512/1053/1053077.png";
+            const userAvatar = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+            aiChatToggle.addEventListener('click', () => {
+                aiChatSidebar.classList.add('open');
+                userChatSidebar.classList.remove('open'); // Đóng chat kia
+            });
+            aiChatClose.addEventListener('click', () => { aiChatSidebar.classList.remove('open'); });
+
+            aiChatSend.addEventListener('click', sendAiMessage);
+            aiChatInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendAiMessage(); });
+
+            async function sendAiMessage() {
+                const messageText = aiChatInput.value.trim();
+                if (!messageText) return;
+                appendAiMessage(messageText, "user", userAvatar);
+                aiChatInput.value = "";
+                const typingDiv = appendAiMessage("<span class='typing'></span>", "ai", botAvatar);
+
+                try {
+                    const response = await fetch(`/Home/GetBookSuggestions?query=${encodeURIComponent(messageText)}`);
+                    const data = await response.json();
+                    if (data.success && data.books?.length > 0) {
+                        typingDiv.remove();
+                        let html = `${data.message}<hr class="my-1">`;
+                        data.books.forEach(book => {
+                             const authors = book.authors.join(', ');
+                            const image = book.imagePath || 'https://via.placeholder.com/60x80.png?text=Book';
+                            html += `
+                                <a href="/Home/Details/${book.id}" class="book-suggestion-link">
+                                    <div class="d-flex align-items-start mb-2">
+                                        <img src="${image}" class="me-2" style="width:50px;height:70px;object-fit:cover;border-radius:5px;">
+                                        <div>
+                                            <p class="fw-bold mb-0 text-primary">${book.title}</p>
+                                            <small class="text-muted">Tác giả: ${authors}</small><br>
+                                            <small class="text-success">Vị trí: ${book.location || 'Chưa rõ'}</small>
+                                        </div>
+                                    </div>
+                                </a>`;
+                        });
+                        typeAiMessage(html, "ai", botAvatar);
+                    } else {
+                        const aiRes = await fetch(`/Home/AskAI`, {
+                            method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ question: messageText })
+                        });
+                        const aiData = await aiRes.json();
+                        typingDiv.remove();
+                        if(aiData.success) { typeAiMessage(aiData.message, "ai", botAvatar); }
+                        else { appendAiMessage(aiData.message, "ai", botAvatar); }
+                    }
+                } catch (err) {
+                    typingDiv.remove();
+                    appendAiMessage("⚠️ Lỗi kết nối tạm thời.", "ai", botAvatar);
+                }
+            }
+
+            function appendAiMessage(text, type, avatarUrl) {
+                 const messageContainer = document.createElement("div");
+                messageContainer.classList.add("message-container", type === "user" ? "user-message" : "ai-message");
+                messageContainer.innerHTML = `
+                    <img src="${avatarUrl}" class="chat-avatar" alt="avatar">
+                    <div class="message-bubble">
+                        ${text}
+                    </div>
+                `;
+                aiChatMessages.appendChild(messageContainer);
+                aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+                return messageContainer;
+            }
+            async function typeAiMessage(fullText, type, avatarUrl) {
+                aiChatSound.play().catch(e => console.log("Cần tương tác để phát âm thanh."));
+                const messageContainer = document.createElement("div");
+                messageContainer.classList.add("message-container", type === "user" ? "user-message" : "ai-message");
+                const bubble = document.createElement("div");
+                bubble.classList.add("message-bubble");
+                messageContainer.innerHTML = `<img src="${avatarUrl}" class="chat-avatar" alt="avatar">`;
+                messageContainer.appendChild(bubble);
+                aiChatMessages.appendChild(messageContainer);
+
+                let index = 0;
+                const speed = 15;
+                const isHTML = fullText.includes("<");
+
+                if (isHTML) {
+                    bubble.innerHTML = fullText;
+                } else {
+                    bubble.textContent = "▋";
+                    let currentText = "";
+                    while (index < fullText.length) {
+                        currentText += fullText[index];
+                        bubble.textContent = currentText + "▋";
+                        aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+                        index++;
+                        await new Promise(r => setTimeout(r, speed));
+                    }
+                    bubble.textContent = currentText;
+                }
+                aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+            }
+            typeAiMessage("👋 Xin chào! Tôi là <b>AI Thư viện</b> — hãy hỏi tôi về <b>sách, tác giả hoặc chủ đề</b> bạn muốn tìm nhé.", "ai", botAvatar);
+
+
+            // === 2. LOGIC CHO USER CHATBOT (CỘNG ĐỒNG - DÙNG SIGNALR) ===
+            const userChatToggle = document.getElementById('user-chat-toggle');
+            const userChatSidebar = document.getElementById('user-chat-sidebar');
+            const userChatClose = document.getElementById('user-chat-close');
+            const userChatInput = document.getElementById('user-chat-input');
+            const userChatSend = document.getElementById('user-chat-send');
+            const userChatMessages = document.getElementById('user-chat-messages');
+            const userChatSound = document.getElementById('user-chat-sound');
+            const replyContextBox = document.getElementById('user-chat-reply-context');
+            const replyHeader = replyContextBox.querySelector('.reply-context-header strong');
+            const replyText = replyContextBox.querySelector('.reply-context-text');
+            const cancelReplyBtn = document.getElementById('user-chat-cancel-reply');
+            const mentionBadge = document.getElementById('user-chat-mention-badge');
+
+            let replyToMessageId = null;
+            let connection = null;
+
+            // Mở/Đóng
+            userChatToggle.addEventListener('click', () => {
+                userChatSidebar.classList.add('open');
+                aiChatSidebar.classList.remove('open'); // Đóng chat kia
+                mentionBadge.style.display = 'none'; // Ẩn thông báo khi mở
+            });
+            userChatClose.addEventListener('click', () => { userChatSidebar.classList.remove('open'); });
+
+            // 1. Kết nối SignalR (Chỉ khi đã đăng nhập)
+            if (isAuthenticated) {
+                userChatInput.disabled = false;
+                userChatInput.title = "";
+                userChatSend.disabled = false;
+
+                connection = new signalR.HubConnectionBuilder()
+                    .withUrl("/chatHub") // Khớp với Program.cs
+                    .build();
+
+                // 2. Lắng nghe tin nhắn từ Server
+                connection.on("ReceivePublicMessage", (messageId, senderId, senderName, message, timestamp, repliedToUser, repliedText) => {
+                    appendUserMessage(messageId, senderId, senderName, message, timestamp, repliedToUser, repliedText);
+
+                    if (!userChatSidebar.classList.contains('open') && senderId !== currentUserId) {
+                        mentionBadge.style.display = 'block';
+                    }
+                });
+
+                // 3. Lắng nghe tin nhắn bị xóa
+                connection.on("MessageDeleted", (messageId) => {
+                    const msgElement = document.querySelector(`[data-message-id="${messageId}"]`);
+                    if (msgElement) {
+                        msgElement.remove();
+                    }
+                });
+
+                // 4. Bắt đầu kết nối và TẢI LỊCH SỬ
+                connection.start()
+                    .then(() => {
+                        console.log("Đã kết nối SignalR.");
+                        loadHistory(); // Tải lịch sử sau khi kết nối
+                    })
+                    .catch(err => console.error(err.toString()));
+
+            } else {
+                userChatInput.placeholder = "Vui lòng đăng nhập để chat...";
+            }
+
+            // 5. Gửi tin nhắn (Gọi hàm C# Hub)
+            function sendUserMessage() {
+                const messageText = userChatInput.value.trim();
+                if (!messageText || !connection) return;
+
+                const replyIdAsInt = replyToMessageId ? parseInt(replyToMessageId) : null;
+
+                connection.invoke("SendPublicMessage", messageText, replyIdAsInt)
+                    .catch(err => console.error(err.toString()));
+
+                userChatInput.value = "";
+                cancelReply();
+            }
+
+            // 6. Thêm tin nhắn vào UI
+            function appendUserMessage(messageId, senderId, username, text, timestamp, repliedToUser, repliedText) {
+                const messageContainer = document.createElement("div");
+                messageContainer.classList.add("message-container", senderId === currentUserId ? "user-message" : "ai-message");
+                messageContainer.setAttribute('data-message-id', messageId);
+                messageContainer.setAttribute('data-user-id', senderId);
+
+                const avatar = (senderId === currentUserId) ? userAvatar : botAvatar;
+                const time = new Date(timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+                let replyHtml = '';
+                if(repliedToUser && repliedText) {
+                    replyHtml = `<div class="replied-to">Trả lời <strong>${repliedToUser}</strong>: "${repliedText.substring(0, 30)}..."</div>`;
+                }
+
+                messageContainer.innerHTML = `
+                    <img src="${avatar}" class="chat-avatar" alt="avatar">
+                    <div class="message-bubble">
+                        <span class="message-username" style="color: ${senderId === currentUserId ? '#fff' : '#0a58ca'}">${username}</span>
+                        ${replyHtml}
+                        <p class="mb-0">${text}</p>
+                    </div>
+                    <div class="message-actions">
+                        <button class="btn btn-sm btn-icon btn-reply" title="Trả lời"><i class="bi bi-reply-fill"></i></button>
+                        ${senderId === currentUserId ? `<button class="btn btn-sm btn-icon btn-delete" title="Xóa"><i class="bi bi-trash-fill"></i></button>` : ''}
+                    </div>
+                    <small class="message-timestamp">${time}</small>
+                `;
+
+                userChatMessages.appendChild(messageContainer);
+                userChatMessages.scrollTop = userChatMessages.scrollHeight;
+
+                if (senderId !== currentUserId) {
+                    userChatSound.play().catch(e => console.log("Cần tương tác để phát âm thanh."));
+                }
+            }
+
+            // Gắn sự kiện Gửi và Enter
+            userChatSend.addEventListener("click", sendUserMessage);
+            userChatInput.addEventListener("keypress", e => { if (e.key === "Enter") sendUserMessage(); });
+
+            // Gắn sự kiện Reply/Delete
+            userChatMessages.addEventListener('click', function(e) {
+                const messageContainer = e.target.closest('.message-container');
+                if (!messageContainer) return;
+
+                const messageId = parseInt(messageContainer.getAttribute('data-message-id'));
+
+                const replyBtn = e.target.closest('.btn-reply');
+                if (replyBtn) {
+                    replyToMessageId = messageId;
+                    const username = messageContainer.querySelector('.message-username').textContent;
+                    const text = messageContainer.querySelector('p').textContent;
+
+                    replyHeader.textContent = username;
+                    replyText.textContent = text.length > 50 ? text.substring(0, 50) + '...' : text;
+                    replyContextBox.style.display = 'flex';
+                    userChatInput.focus();
+                }
+
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn && messageContainer.getAttribute('data-user-id') === currentUserId) {
+                    if (confirm('Bạn có chắc muốn xóa tin nhắn này?')) {
+                        connection.invoke("DeleteMessage", messageId)
+                            .catch(err => console.error(err.toString()));
+                    }
+                }
+            });
+
+            // Hủy Reply
+            cancelReplyBtn.addEventListener('click', cancelReply);
+            function cancelReply() {
+                replyToMessageId = null;
+                replyContextBox.style.display = 'none';
+            }
+
+            // 7. Tải Lịch sử Chat (SỬA LỖI REPLY)
+            async function loadHistory() {
+                try {
+                    const response = await fetch('/api/chat/history');
+                    if (!response.ok) return;
+
+                    const history = await response.json();
+                    userChatMessages.innerHTML = ''; // Xóa tin nhắn chào mừng
+
+                    history.forEach(msg => {
+                        appendUserMessage(
+                            msg.messageId,
+                            msg.senderId,
+                            msg.senderName,
+                            msg.message,
+                            msg.timestamp,
+                            msg.repliedToUser, // <-- ĐÃ SỬA
+                            msg.repliedText   // <-- ĐÃ SỬA
+                        );
+                    });
+                } catch (err) {
+                    console.error("Lỗi tải lịch sử chat:", err);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

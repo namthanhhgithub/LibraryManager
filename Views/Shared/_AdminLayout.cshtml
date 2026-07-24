@@ -1,0 +1,117 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin Dashboard</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LibraryManager.styles.css" asp-append-version="true" />
+
+</head>
+<body class="admin-body-v3">
+    <nav class="navbar navbar-expand-sm navbar-light bg-white shadow-sm admin-top-nav-v3 sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold" asp-controller="Admin" asp-action="Index">
+                <i class="bi bi-book-half me-2"></i>
+                <span>Trang quản lý Thư Viện</span>
+            </a>
+
+            <div class="navbar-collapse collapse d-sm-inline-flex">
+                <partial name="_LoginPartial" />
+            </div>
+        </div>
+    </nav>
+
+    <div class="admin-wrapper">
+
+        <div class="admin-sidebar-v3 shadow-sm">
+
+            @{
+                string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+            }
+
+            <ul class="nav nav-pills flex-column sidebar-nav-v3">
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Admin" && currentAction == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index">
+                        <i class="bi bi-grid-fill"></i>
+                        <span>Tổng quan</span>
+                    </a>
+                </li>
+
+                <li class="nav-item-header">Quản lý Dữ liệu</li>
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Books" ? "active" : "")" asp-controller="Books" asp-action="Index">
+                        <i class="bi bi-journal-album"></i>
+                        <span>Quản lý Sách</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Categories" || currentController == "CategorySmalls" ? "active" : "")"
+                       asp-controller="Categories" asp-action="Index">
+                        <i class="bi bi-bookmarks-fill"></i>
+                        <span>Quản lý Danh mục</span>
+                    </a>
+                </li>
+
+                <li class="nav-item-header">Quản lý Người dùng</li>
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Users" ? "active" : "")" asp-controller="Users" asp-action="Index">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Quản lý Users</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Loan" ? "active" : "")" asp-controller="Loan" asp-action="Index">
+                        <i class="bi bi-receipt-cutoff"></i>
+                        <span>Quản lý Phiếu mượn</span>
+                    </a>
+                </li>
+
+                <li class="nav-item-header">Thống kê</li>
+
+                <li class="nav-item">
+                    <a class="nav-link @(currentController == "Admin" && currentAction == "Reports" ? "active" : "")" asp-controller="Admin" asp-action="Reports">
+                        <i class="bi bi-file-earmark-bar-graph-fill"></i>
+                        <span>Thu nhận Báo cáo</span>
+                    </a>
+                </li>
+
+                <li class="nav-item mt-auto">
+                    <a class="nav-link text-warning" asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-arrow-left-circle-fill"></i>
+                        <span>Quay lại Trang chủ</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <main role="main" class="admin-main-content-v3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

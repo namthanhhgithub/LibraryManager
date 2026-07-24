@@ -1,0 +1,34 @@
+[
+  {
+    "ContainingType": "LibraryManager.Controllers.BookInteractionController",
+    "Method": "PostComment",
+    "RelativePath": "api/interactions/comment",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "LibraryManager.Controllers.InteractionRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "LibraryManager.Controllers.BookInteractionController",
+    "Method": "ToggleLike",
+    "RelativePath": "api/interactions/like",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "LibraryManager.Controllers.InteractionRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  }
+]

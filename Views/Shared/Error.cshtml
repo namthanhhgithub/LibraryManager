@@ -1,0 +1,32 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+    var geminiStatus = ViewData["GeminiStatus"] as string;
+    var correlationId = Model.ShowRequestId ? Model.RequestId : null;
+}
+
+<h1 class="text-danger">Error</h1>
+<h2 class="text-danger">An error occurred while processing your request.</h2>
+
+@if (!string.IsNullOrEmpty(geminiStatus))
+{
+    <div class="alert alert-warning">
+        <strong>AI Service Notice:</strong> @geminiStatus
+        <div>
+            @if (!string.IsNullOrEmpty(correlationId))
+            {
+                <small>Request ID: <code>@correlationId</code></small>
+            }
+        </div>
+        <button type="button" onclick="location.reload()">Retry</button>
+    </div>
+}
+
+@if (Model.ShowRequestId && string.IsNullOrEmpty(geminiStatus))
+{
+    <p><strong>Request ID:</strong> <code>@Model.RequestId</code></p>
+}
+
+<h3>Development Mode</h3>
+<p>Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.</p>
+<p><strong>Do not enable Development in production.</strong> Use <code>ASPNETCORE_ENVIRONMENT=Development</code> locally.</p>
